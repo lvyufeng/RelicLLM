@@ -437,6 +437,71 @@ defect the test found, not as a passed gate. The 384-ID gate stays unpassed and 
 no candidate is promoted, and no row is added to any timing table. The records,
 the crash log and the three tools are in the [prose verification][prose].
 
+## Six fresh processes at 4,096: speed is stable, generated tokens are not
+
+Every 4,300-class figure so far rested on two processes. Two runs cannot establish a spread,
+and this box's measurement floor for one fixed configuration is 10.5%. So the configuration
+was rerun in **six separate server processes**, each waiting for GPU 2 to return to 40 C, each
+carrying one warmup and three timed requests, all eighteen requests at zero cached tokens.
+
+| Run | tok/s | Median TTFT | Start → end |
+|---|---|---|---|
+| 1 | 4,173.51 | 0.981427 s | 38 → 56 C |
+| 2 | 4,270.67 | 0.959099 s | 40 → 57 C |
+| 3 | 4,392.35 | 0.932531 s | 40 → 60 C |
+| 4 | 4,266.68 | 0.959997 s | 40 → 69 C |
+| 5 | 4,430.00 | 0.924606 s | 40 → 67 C |
+| 6 | 4,338.39 | 0.944130 s | 40 → 67 C |
+
+Median **4,304.53**, mean 4,311.93, min 4,173.51, max 4,430.00, **spread 5.96%**, standard
+deviation 93.8. The spread sits inside the 10.5% floor, so throughput is stable at this length
+and the archived 4,322.84 / 4,333.74 sit at its median.
+
+Generated IDs are a different matter. Across the six processes, prompt 1 produced **2** distinct
+128-ID sequences, prompt 2 produced **2**, and prompt 3 produced **6 — a different sequence every
+time**. The original produced 1, 2 and 2 over five runs. So the configuration is not merely
+sensitive at prompt 3; it has no reproducible output there at all.
+
+Two mechanisms in this configuration accumulate in a schedule-dependent order. Marlin reduces a
+shared output slice with `atomicAdd` (`marlin_template.h:1491`) when several SMs contribute, and
+the native selector claims its output slots with `atomicAdd` on a shared counter
+(`persistent_short_topk.cuh:191`). The opt-in stable branch fixes the second one for this
+configuration; the first is upstream in the packed Marlin expert bank. **Neither has been
+isolated by an experiment**, so no cause is claimed for any particular flipped token. The
+records are in the [length sweep bundle][sweep].
+
+## Other input lengths: 4,300 is one length, not the configuration
+
+The reader plan and the span fixture are both written for 4,096 tokens, and
+`_forward_paged_prefill` returns `None` once `past_len + rows` exceeds 4096 — so anything longer
+never reaches the dense reader at all. Measured, one fresh process per length, three timed
+requests each, zero cached tokens:
+
+| Input tokens | Median TTFT | tok/s | Three-request spread |
+|---|---|---|---|
+| 1,024 | 0.229388 s | 4,464.04 | 0.73% |
+| 2,048 | 0.359322 s | **5,699.62** | 0.23% |
+| 3,072 | 0.910416 s | 3,374.28 | 2.54% |
+| 4,096 | 0.904574 s | 4,528.10 | 5.73% |
+| 6,144 | 2.313345 s | 2,655.89 | 0.25% |
+| 8,192 | 3.826587 s | 2,140.81 | 1.61% |
+
+Three things follow. **2,048 is faster than 4,096** — it is one span at a row count the reader
+was measured on, where 4,096 needs three. **3,072 is slower than 4,096** — it splits into
+2048 / 64 / 960, and 960 is not a row count the plan names, so the last span falls back to the
+sparse reader. **6,144 and 8,192 fall to 2,655.89 and 2,140.81** because they never reach the
+opt-in path. The real range of this configuration is therefore 2,140.81 to 5,699.62 tok/s
+depending on length, not a single 4,300 number.
+
+These sweep figures use a different client path from the six-process rerun above, so their
+4,096 values are not directly comparable; each is reported as its own run.
+
+The 1,024-token length **crashed on its first attempt**: `RuntimeError: The size of tensor a
+(512) must match the size of tensor b (256)` at `qsa_indexer_prefill.py:213`, because the stable
+branch sorted a 256-column row and sliced it to a 512-wide block budget. The defect only appears
+below 2,048 tokens, which is why no earlier measurement saw it. The fix is relic-core PR #52 and
+the 4,464.04 tok/s above is from after it.
+
 ## Rechecking the evidence
 ## Rechecking the evidence
 
@@ -452,6 +517,7 @@ The [evidence bundle][evidence] contains 57 raw 4K/128 files and 14 compact 4K/1
 [refusal]: <https://github.com/lvyufeng/RelicLLM/blob/master/tests/data/qwen4_exp/tp2-sm75-prefill-1to1/controls/order-check-packed-proj-refusal.txt>
 [fork-state]: <https://github.com/lvyufeng/RelicLLM/tree/master/tests/data/qwen4_exp/tp2-sm75-fork-state>
 [prose]: <https://github.com/lvyufeng/RelicLLM/tree/master/tests/data/qwen4_exp/tp2-sm75-prose-verify>
+[sweep]: <https://github.com/lvyufeng/RelicLLM/tree/master/tests/data/qwen4_exp/tp2-sm75-length-sweep>
 [dense-dispatch]: <https://github.com/lvyufeng/RelicLLM/blob/master/tests/data/qwen4_exp/tp2-sm75-prefill-1to1/target3500-dense-dispatch.json>
 [dispatch]: <https://github.com/lvyufeng/RelicLLM/blob/master/tests/data/qwen4_exp/tp2-sm75-prefill-1to1/qsa-dispatch-audit.json>
 [resident-metrics]: <https://github.com/lvyufeng/RelicLLM/blob/master/tests/data/qwen4_exp/tp2-sm75-prefill-1to1/traces/ours-resident-ar-metrics.txt>

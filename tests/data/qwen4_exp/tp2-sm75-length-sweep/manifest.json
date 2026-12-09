@@ -1,0 +1,16 @@
+{
+  "description": "Input-length sweep and six-process stability rerun of the opt-in reader-plan configuration.",
+  "why": "The 4,300 tok/s figure was measured at exactly 4,096 input tokens. This records what the same configuration does at other lengths, and what six fresh processes give at 4,096, so the spread is a number rather than an assumption.",
+  "gate": "No timing arm here is passed. No candidate is promoted, no row is added to any timing table, and the 384-ID gate stays unpassed and unrelaxed.",
+  "limits": [
+    "The sweep and the stability runs use different client paths, so their 4,096 figures are not directly comparable.",
+    "The 1,024-token length crashed on the first attempt; the fix is relic-core PR #52 and the recorded 4,464.04 tok/s is from after it.",
+    "Generated IDs at prompt 3 differ in every one of the six processes. No cause is established."
+  ],
+  "files_sha256": {
+    "runs/length-sweep.json": "56809827deacbace25cbb77a47a803e80907e71447c29235a22c9ad86e1d8438",
+    "runs/stability-4096-six-processes.json": "095ed1e7dbb47fc6539c74d9568c3cb842300495792c5cc0773cd92b9ef77c59",
+    "tool/length_sweep.py": "9726724b1be2bdc80dc68b52e08b08e43cc98c8b96fa1ccf9cc26cfd9715f217",
+    "tool/stability_runs.py": "85a087449ee378b42724b3818f6190242d55c48c7039d018cfe3b680c8419335"
+  }
+}
