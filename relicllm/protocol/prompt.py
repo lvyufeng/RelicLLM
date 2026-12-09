@@ -67,11 +67,81 @@ def template_messages(messages: Sequence[Mapping[str, Any]]) -> list[dict[str, A
     return copied
 
 
-def _token_ids(value: Any, tokenizer: Any) -> list[int] | None:
+def require_qwen4_text_messages(messages: Sequence[Mapping[str, Any]]) -> None:
+    """Bound the formal Qwen4 runtime to text, before rendering or flattening parts."""
+    if not isinstance(messages, Sequence) or isinstance(messages, (str, bytes)) or not messages:
+        raise ValueError("messages must be a non-empty sequence")
+    for message in messages:
+        if not isinstance(message, Mapping):
+            raise ValueError("each message must be an object")
+        content = message.get("content")
+        if content is None or isinstance(content, str):
+            continue
+        if isinstance(content, list) and all(
+            isinstance(part, str)
+            or (isinstance(part, Mapping) and part.get("type") == "text"
+                and isinstance(part.get("text", ""), str))
+            for part in content
+        ):
+            continue
+        raise ValueError("Qwen4-35B-A3B serving is text only; use text message content or text blocks")
+
+
+def encode_qwen4_chat_prompt(
+    tokenizer: Any,
+    messages: Sequence[Mapping[str, Any]],
+    *,
+    thinking_mode: str = "chat",
+    reasoning_effort: Any = None,
+    tools: Any = None,
+    add_generation_prompt: bool = True,
+) -> list[int]:
+    """Use the formal Qwen4 Python chat protocol, never a render/re-encode fallback.
+
+    The checkpoint's encoder tokenizes protocol markup and user data in separate
+    segments. In particular, re-encoding a rendered string would turn a literal
+    ``<|im_start|>`` in user data into the same ID as the official turn marker.
+    The Python tokenizer does not advertise a Jinja ``chat_template``.
+    """
+    require_qwen4_text_messages(messages)
+    apply_chat_template = getattr(tokenizer, "apply_chat_template", None)
+    if not callable(apply_chat_template) or not callable(getattr(tokenizer, "tokenize_segment", None)):
+        raise ValueError("Qwen4-35B-A3B needs the official Python Qwen4Tokenizer")
+    if thinking_mode not in ("chat", "thinking"):
+        raise ValueError('thinking_mode must be "chat" or "thinking"')
+    # Qwen4 accepts high (its default), low, xhigh and off. In particular,
+    # `medium` and `(enable_thinking=False, reasoning_effort="high")` raise.
+    thinking = thinking_mode == "thinking"
+    if thinking:
+        if reasoning_effort in (None, "medium", "high"):
+            effort = "high"
+        elif reasoning_effort in ("minimal", "low"):
+            effort = "low"
+        elif reasoning_effort in ("max", "xhigh"):
+            effort = "xhigh"
+        else:
+            raise ValueError(f"unsupported Qwen4 reasoning effort: {reasoning_effort!r}")
+    else:
+        effort = "off"
+    encoded = apply_chat_template(
+        copy.deepcopy([dict(message) for message in messages]),
+        tools=copy.deepcopy(tools),
+        tokenize=True,
+        add_generation_prompt=add_generation_prompt,
+        enable_thinking=thinking,
+        reasoning_effort=effort,
+    )
+    ids = _token_ids(encoded, tokenizer, allow_text=False)
+    if not ids:
+        raise ValueError("the official Qwen4 chat template did not return prompt token IDs")
+    return ids
+
+
+def _token_ids(value: Any, tokenizer: Any, *, allow_text: bool = True) -> list[int] | None:
     """Normalize list/tensor-like tokenizer output to public token ids."""
     if isinstance(value, str) or value is None:
         encoder = getattr(tokenizer, "encode", None)
-        if not isinstance(value, str) or not callable(encoder):
+        if not allow_text or not isinstance(value, str) or not callable(encoder):
             return None
         value = encoder(value)
     tolist = getattr(value, "tolist", None)

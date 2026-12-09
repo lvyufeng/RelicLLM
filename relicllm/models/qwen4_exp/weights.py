@@ -27,11 +27,15 @@ from __future__ import annotations
 
 import json
 import os
+from typing import TYPE_CHECKING
 
 import torch
 
 from relicllm.loader.safetensors import MmapSafetensors, TensorEntry
 from relicllm.models.qwen4_exp.quant import FP8Tensor, fp8_scalar_dequantize, pack_gate_up_fp8
+
+if TYPE_CHECKING:
+    from relicllm.models.qwen4_exp.config import Qwen4ExpTextConfig
 
 __all__ = [
     "HostEmbedding",
@@ -761,6 +765,46 @@ class Qwen4ExpCheckpoint:
 
     # -- PLE n-gram table -------------------------------------------------
 
+    def validate_ple_hash(self, config: Qwen4ExpTextConfig) -> None:
+        """Validate the hash and table geometry before touching Engram rows.
+
+        Official Qwen4 releases serialize the hash constants as persistent int64
+        buffers. The runtime computes those constants instead, so a mismatch
+        would silently select unrelated embeddings of the same shape. Repacked
+        checkpoints may omit all three buffers, but not a subset of them.
+        """
+        from relicllm.models.qwen4_exp.layers import build_layer_multipliers
+
+        for ple_index, layer_id in enumerate(config.ple_layer_ids):
+            layer_idx = layer_id - 1
+            base = f"{self.layer_prefix(layer_idx)}.ple.ple_embedding"
+            sizes, offsets, padded = config.ngram_head_vocab_sizes(ple_index)
+            buffers = {
+                f"{base}.layer_multipliers": build_layer_multipliers(
+                    config.vocab_size, config.ngram_size, ple_index, config.seed,
+                ).tolist(),
+                f"{base}.ngram_heads_vocab_sizes": sizes,
+                f"{base}.ngram_heads_offsets": offsets,
+            }
+            if any(key in self.store for key in buffers):
+                for key, expected in buffers.items():
+                    if key not in self.store:
+                        raise ValueError(f"missing Qwen4 PLE hash buffer {key}")
+                    entry = self.store.entry(key)
+                    if (entry.dtype != "I64" or entry.shape != (len(expected),)
+                            or self.store.entry_view(entry).tolist() != expected):
+                        raise ValueError(f"Qwen4 PLE hash buffer {key} does not match the text config")
+
+            keys = self.ngram_shard_keys(layer_idx)
+            parts = config.split_ngram_parts
+            indices = [int(key.rsplit("_", 1)[1].split(".")[0]) for key in keys]
+            rows, remainder = divmod(padded, parts)
+            if remainder or indices != list(range(parts)):
+                raise ValueError(f"{base} needs {parts} consecutive equal-height Engram shards")
+            shape = (rows, config.ple_embed_dim // config.ngram_heads)
+            if any(self.store.entry(key).shape != shape for key in keys):
+                raise ValueError(f"{base} Engram shards must each have shape {shape}")
+
     def ngram_shard_keys(self, layer_idx: int) -> list[str]:
         prefix = f"{self.layer_prefix(layer_idx)}.ple.ple_embedding.ngram_embedding.shard_"
         keys = [k for k in self.store.keys() if k.startswith(prefix)]
@@ -786,12 +830,10 @@ class HostNGramTable:
     """Row lookup into the sharded PLE embedding, kept in host RAM.
 
     Shards are equal-height slices of one logical `(total_rows, head_dim)` table,
-    so a row id maps to `(shard, row_in_shard)` by integer division.  Gathering
-    on the host keeps 95 GiB off the GPU; only the gathered rows cross PCIe.
-
-    An FP8 table halves that to 47.7 GiB.  Its 128 shards share one scalar scale,
-    so the gather is done on the raw codes and the scale is applied once on the
-    device, after the (much smaller) gathered rows have crossed PCIe.
+    so a row id maps to ``(shard, row_in_shard)`` by integer division. The
+    ordinary path gathers codes on the host and transfers only the selected
+    rows. FP8 shards share one scalar scale, applied on the device. The
+    separate, opt-in SM75 prefill lookup also retains these shards for decode.
     """
 
     def __init__(
@@ -845,7 +887,7 @@ class HostNGramTable:
         if buffer is None or buffer.shape[0] < rows:
             with torch.inference_mode(False):
                 buffer = torch.empty(rows, self.head_dim, dtype=self._gather_dtype,
-                                     pin_memory=True)
+                                     pin_memory=self.device.type == "cuda")
             self._rows_buffer = buffer
         return buffer[:rows]
 

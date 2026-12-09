@@ -115,6 +115,18 @@ def build_completion_request(
 ) -> GenerationRequest:
     """Build a text-completion request without chat normalization."""
     copied = _copy_body(body, "completion")
+    prompt = copied.get("prompt")
+    if isinstance(prompt, list) and not all(isinstance(item, str) for item in prompt):
+        if not prompt or not all(type(item) is int and item >= 0 for item in prompt):
+            raise ValueError("prompt must contain only strings or only nonnegative integer token IDs")
+        # Keep all the completion fields (including stream_options), but bypass string encoding.
+        chat = ChatRequest.from_body({**copied, "prompt": "[token ids]"}, completion=True)
+        return GenerationRequest(
+            prompt_tokens=prompt,
+            sampling_params=_resolve_sampling_params(copied, sampling_params, endpoint=COMPLETIONS),
+            request_id=_request_id(request_id or copied.get("request_id")),
+            metadata=chat.metadata(),
+        )
     chat = ChatRequest.from_body(copied, completion=True)
     return GenerationRequest(
         prompt=chat.prompt,

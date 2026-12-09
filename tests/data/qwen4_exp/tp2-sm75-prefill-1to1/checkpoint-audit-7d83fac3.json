@@ -1,0 +1,1069 @@
+{
+  "dtypes": {
+    "BF16": 1255,
+    "F32": 61441,
+    "F8_E4M3": 30848,
+    "I64": 3,
+    "U8": 30720
+  },
+  "dtypes_by_scope": {
+    "mtp": {
+      "BF16": 31
+    },
+    "routed_experts": {
+      "F32": 61440,
+      "F8_E4M3": 30720,
+      "U8": 30720
+    },
+    "text_layer_nonexpert": {
+      "BF16": 886,
+      "F32": 1,
+      "F8_E4M3": 128,
+      "I64": 3
+    },
+    "text_other": {
+      "BF16": 5
+    },
+    "vision": {
+      "BF16": 333
+    }
+  },
+  "expert_globals": {
+    "count": 30720,
+    "gate_up_pairs": 10240,
+    "invalid_examples": [],
+    "invalid_or_nonpositive": 0,
+    "unequal_examples": [],
+    "unequal_gate_up_pairs": 0
+  },
+  "geometry": {
+    "experts": 256,
+    "hidden": 2048,
+    "intermediate": 512,
+    "layers": 40
+  },
+  "header_tensors": 124267,
+  "index_tensors": 124267,
+  "kv_cache_quant_algo": null,
+  "metadata_sha256": {
+    "config.json": "a8ef46632c62dbc4a69372d806da844df0a7add1da899a8c9d4b973666f684e7",
+    "hf_quant_config.json": "dacf3dea8f63a9bc102a4b87368266b19af6a5d1a15284921ce8e1f2902fe228",
+    "model.safetensors.index.json": "d9a3a102b669ec1be69fb9fd532e4f8dab63a6505240c677ae3a276ab215294c"
+  },
+  "other_low_precision_weight_keys": [],
+  "quantized_layers": {
+    "model.language_model.layers.*.mlp.experts:NVFP4": 40,
+    "model.language_model.layers.*.ple.ple_embedding.ngram_embedding:FP8": 1
+  },
+  "sampled_e4m3_scales": {
+    "bytes": 3932160,
+    "invalid": 0,
+    "subnormals": 0,
+    "tensors": 60,
+    "zeros": 0
+  },
+  "serialized_kv_scale_keys": [],
+  "shards": {
+    "model-00001-of-00011.safetensors": {
+      "header_sha256": "1a8fff51caed725b7e4ade9d8aae24fd8eb55363cfd6be7aad827136d527d2b1",
+      "tensors": 27
+    },
+    "model-00002-of-00011.safetensors": {
+      "header_sha256": "26f6de4620b03d62c94f22102b8cb7c04167163732f6bee39ad17c473d5b28ae",
+      "tensors": 27
+    },
+    "model-00003-of-00011.safetensors": {
+      "header_sha256": "b77bb6f50cd01198f016866c1ad8f9e70b13a850f013da1d8f2e86fa679485bc",
+      "tensors": 27
+    },
+    "model-00004-of-00011.safetensors": {
+      "header_sha256": "9fbf8805b765a7b65df6b2d3fa3ac9aa46ea71693a5e5f8c74adbcee960dc5cf",
+      "tensors": 27
+    },
+    "model-00005-of-00011.safetensors": {
+      "header_sha256": "a6639ddbdfb731ad7029d7bd3a8b094fa9091401237b0dc1927505bb6a8a63f8",
+      "tensors": 20
+    },
+    "model-00006-of-00011.safetensors": {
+      "header_sha256": "431fb91f9314c4bd91856d3145910a0184dcc086016f4f757dbf0a13cbcf5664",
+      "tensors": 17624
+    },
+    "model-00007-of-00011.safetensors": {
+      "header_sha256": "0da7e80b348c123335381bc4e7397208166625f2b2228878b9237b7c0d77859d",
+      "tensors": 28646
+    },
+    "model-00008-of-00011.safetensors": {
+      "header_sha256": "2642344e1b7a2493e3d5c8e98d920549eb4271eddcd19e260290735d61d290a5",
+      "tensors": 28335
+    },
+    "model-00009-of-00011.safetensors": {
+      "header_sha256": "cbec46adb11ae8decb58bd3399516aa664e7b0cf128d5d54a40abf504e63d0af",
+      "tensors": 28299
+    },
+    "model-00010-of-00011.safetensors": {
+      "header_sha256": "7faea66c42587712cdd112ff0bf2845a581397719c408ff4c423ac277443fbb7",
+      "tensors": 21230
+    },
+    "model-00011-of-00011.safetensors": {
+      "header_sha256": "03011b89c1e158673c1fa261b4d0b31ed1a8e601c765f4380a8a3e06a7ad8a09",
+      "tensors": 5
+    }
+  },
+  "source": {
+    "bytes_read": 34653122,
+    "checkpoint": "https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4/resolve/7d83fac3c8f038eebf69d6373e332853fb5001a7/",
+    "full_weight_data_read": false,
+    "kind": "pinned public HTTP range reads"
+  },
+  "tensor_classes": [
+    {
+      "dtype": "BF16",
+      "key": "lm_head.weight",
+      "n": 1,
+      "shape": [
+        248320,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.embed_tokens.weight",
+      "n": 1,
+      "shape": [
+        248320,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.hyper_connection_mixer.hc_norm.weight",
+      "n": 1,
+      "shape": [
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.hyper_connection_mixer.input_mix_weight_down.weight",
+      "n": 1,
+      "shape": [
+        256,
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.hyper_connection_mixer.input_mix_weight_up.weight",
+      "n": 1,
+      "shape": [
+        8192,
+        256
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.attn_hyper_connection.block_inject_weight.weight",
+      "n": 40,
+      "shape": [
+        4,
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.attn_hyper_connection.hc_norm.weight",
+      "n": 40,
+      "shape": [
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.attn_hyper_connection.input_mix_weight_down.weight",
+      "n": 40,
+      "shape": [
+        256,
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.attn_hyper_connection.input_mix_weight_up.weight",
+      "n": 40,
+      "shape": [
+        8192,
+        256
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.linear_attn.A_log",
+      "n": 30,
+      "shape": [
+        32
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.linear_attn.conv1d.weight",
+      "n": 30,
+      "shape": [
+        8192,
+        1,
+        4
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.linear_attn.dt_bias",
+      "n": 30,
+      "shape": [
+        32
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.linear_attn.in_proj_a.weight",
+      "n": 30,
+      "shape": [
+        32,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.linear_attn.in_proj_b.weight",
+      "n": 30,
+      "shape": [
+        32,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.linear_attn.in_proj_qkv.weight",
+      "n": 30,
+      "shape": [
+        8192,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.linear_attn.in_proj_z.weight",
+      "n": 30,
+      "shape": [
+        4096,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.linear_attn.norm.weight",
+      "n": 30,
+      "shape": [
+        128
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.linear_attn.out_proj.weight",
+      "n": 30,
+      "shape": [
+        2048,
+        4096
+      ]
+    },
+    {
+      "dtype": "F32",
+      "key": "model.language_model.layers.*.mlp.experts.*.down_proj.input_scale",
+      "n": 10240,
+      "shape": []
+    },
+    {
+      "dtype": "U8",
+      "key": "model.language_model.layers.*.mlp.experts.*.down_proj.weight",
+      "n": 10240,
+      "shape": [
+        2048,
+        256
+      ]
+    },
+    {
+      "dtype": "F8_E4M3",
+      "key": "model.language_model.layers.*.mlp.experts.*.down_proj.weight_scale",
+      "n": 10240,
+      "shape": [
+        2048,
+        32
+      ]
+    },
+    {
+      "dtype": "F32",
+      "key": "model.language_model.layers.*.mlp.experts.*.down_proj.weight_scale_2",
+      "n": 10240,
+      "shape": []
+    },
+    {
+      "dtype": "F32",
+      "key": "model.language_model.layers.*.mlp.experts.*.gate_proj.input_scale",
+      "n": 10240,
+      "shape": []
+    },
+    {
+      "dtype": "U8",
+      "key": "model.language_model.layers.*.mlp.experts.*.gate_proj.weight",
+      "n": 10240,
+      "shape": [
+        512,
+        1024
+      ]
+    },
+    {
+      "dtype": "F8_E4M3",
+      "key": "model.language_model.layers.*.mlp.experts.*.gate_proj.weight_scale",
+      "n": 10240,
+      "shape": [
+        512,
+        128
+      ]
+    },
+    {
+      "dtype": "F32",
+      "key": "model.language_model.layers.*.mlp.experts.*.gate_proj.weight_scale_2",
+      "n": 10240,
+      "shape": []
+    },
+    {
+      "dtype": "F32",
+      "key": "model.language_model.layers.*.mlp.experts.*.up_proj.input_scale",
+      "n": 10240,
+      "shape": []
+    },
+    {
+      "dtype": "U8",
+      "key": "model.language_model.layers.*.mlp.experts.*.up_proj.weight",
+      "n": 10240,
+      "shape": [
+        512,
+        1024
+      ]
+    },
+    {
+      "dtype": "F8_E4M3",
+      "key": "model.language_model.layers.*.mlp.experts.*.up_proj.weight_scale",
+      "n": 10240,
+      "shape": [
+        512,
+        128
+      ]
+    },
+    {
+      "dtype": "F32",
+      "key": "model.language_model.layers.*.mlp.experts.*.up_proj.weight_scale_2",
+      "n": 10240,
+      "shape": []
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.mlp.gate.weight",
+      "n": 40,
+      "shape": [
+        256,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.mlp.shared_expert.down_proj.weight",
+      "n": 40,
+      "shape": [
+        2048,
+        512
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.mlp.shared_expert.gate_proj.weight",
+      "n": 40,
+      "shape": [
+        512,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.mlp.shared_expert.up_proj.weight",
+      "n": 40,
+      "shape": [
+        512,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.mlp.shared_expert_gate.weight",
+      "n": 40,
+      "shape": [
+        1,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.mlp_hyper_connection.block_inject_weight.weight",
+      "n": 40,
+      "shape": [
+        4,
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.mlp_hyper_connection.hc_norm.weight",
+      "n": 40,
+      "shape": [
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.mlp_hyper_connection.input_mix_weight_down.weight",
+      "n": 40,
+      "shape": [
+        256,
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.mlp_hyper_connection.input_mix_weight_up.weight",
+      "n": 40,
+      "shape": [
+        8192,
+        256
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.ple.conv1d.weight",
+      "n": 1,
+      "shape": [
+        8192,
+        1,
+        4
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.ple.key_proj.weight",
+      "n": 1,
+      "shape": [
+        8192,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.ple.norm_conv.weight",
+      "n": 1,
+      "shape": [
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.ple.norm_key.weight",
+      "n": 1,
+      "shape": [
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.ple.norm_query.weight",
+      "n": 1,
+      "shape": [
+        8192
+      ]
+    },
+    {
+      "dtype": "I64",
+      "key": "model.language_model.layers.*.ple.ple_embedding.layer_multipliers",
+      "n": 1,
+      "shape": [
+        3
+      ]
+    },
+    {
+      "dtype": "F8_E4M3",
+      "key": "model.language_model.layers.*.ple.ple_embedding.ngram_embedding.shard_*.weight",
+      "n": 128,
+      "shape": [
+        1250028,
+        128
+      ]
+    },
+    {
+      "dtype": "F32",
+      "key": "model.language_model.layers.*.ple.ple_embedding.ngram_embedding.weight_scale",
+      "n": 1,
+      "shape": [
+        1
+      ]
+    },
+    {
+      "dtype": "I64",
+      "key": "model.language_model.layers.*.ple.ple_embedding.ngram_heads_offsets",
+      "n": 1,
+      "shape": [
+        16
+      ]
+    },
+    {
+      "dtype": "I64",
+      "key": "model.language_model.layers.*.ple.ple_embedding.ngram_heads_vocab_sizes",
+      "n": 1,
+      "shape": [
+        16
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.ple.value_proj.weight",
+      "n": 1,
+      "shape": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.self_attn.indexer.index_qk_proj.weight",
+      "n": 10,
+      "shape": [
+        640,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.self_attn.indexer.k_layernorm.weight",
+      "n": 10,
+      "shape": [
+        128
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.self_attn.indexer.q_layernorm.weight",
+      "n": 10,
+      "shape": [
+        128
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.self_attn.k_norm.weight",
+      "n": 10,
+      "shape": [
+        256
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.self_attn.k_proj.weight",
+      "n": 10,
+      "shape": [
+        512,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.self_attn.o_proj.weight",
+      "n": 10,
+      "shape": [
+        2048,
+        4096
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.self_attn.q_norm.weight",
+      "n": 10,
+      "shape": [
+        256
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.self_attn.q_proj.weight",
+      "n": 10,
+      "shape": [
+        8192,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.language_model.layers.*.self_attn.v_proj.weight",
+      "n": 10,
+      "shape": [
+        512,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.blocks.*.attn.proj.bias",
+      "n": 27,
+      "shape": [
+        1152
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.blocks.*.attn.proj.weight",
+      "n": 27,
+      "shape": [
+        1152,
+        1152
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.blocks.*.attn.qkv.bias",
+      "n": 27,
+      "shape": [
+        3456
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.blocks.*.attn.qkv.weight",
+      "n": 27,
+      "shape": [
+        3456,
+        1152
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.blocks.*.mlp.linear_fc1.bias",
+      "n": 27,
+      "shape": [
+        4304
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.blocks.*.mlp.linear_fc1.weight",
+      "n": 27,
+      "shape": [
+        4304,
+        1152
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.blocks.*.mlp.linear_fc2.bias",
+      "n": 27,
+      "shape": [
+        1152
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.blocks.*.mlp.linear_fc2.weight",
+      "n": 27,
+      "shape": [
+        1152,
+        4304
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.blocks.*.norm1.bias",
+      "n": 27,
+      "shape": [
+        1152
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.blocks.*.norm1.weight",
+      "n": 27,
+      "shape": [
+        1152
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.blocks.*.norm2.bias",
+      "n": 27,
+      "shape": [
+        1152
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.blocks.*.norm2.weight",
+      "n": 27,
+      "shape": [
+        1152
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.merger.linear_fc1.bias",
+      "n": 1,
+      "shape": [
+        4608
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.merger.linear_fc1.weight",
+      "n": 1,
+      "shape": [
+        4608,
+        4608
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.merger.linear_fc2.bias",
+      "n": 1,
+      "shape": [
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.merger.linear_fc2.weight",
+      "n": 1,
+      "shape": [
+        2048,
+        4608
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.merger.norm.bias",
+      "n": 1,
+      "shape": [
+        1152
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.merger.norm.weight",
+      "n": 1,
+      "shape": [
+        1152
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.patch_embed.proj.bias",
+      "n": 1,
+      "shape": [
+        1152
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.patch_embed.proj.weight",
+      "n": 1,
+      "shape": [
+        1152,
+        3,
+        2,
+        16,
+        16
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "model.visual.pos_embed.weight",
+      "n": 1,
+      "shape": [
+        2304,
+        1152
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.fc_embedding.weight",
+      "n": 1,
+      "shape": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.fc_hidden.weight",
+      "n": 1,
+      "shape": [
+        2048,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.hyper_connection_mixer.hc_norm.weight",
+      "n": 1,
+      "shape": [
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.hyper_connection_mixer.input_mix_weight_down.weight",
+      "n": 1,
+      "shape": [
+        256,
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.hyper_connection_mixer.input_mix_weight_up.weight",
+      "n": 1,
+      "shape": [
+        8192,
+        256
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.attn_hyper_connection.block_inject_weight.weight",
+      "n": 1,
+      "shape": [
+        4,
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.attn_hyper_connection.hc_norm.weight",
+      "n": 1,
+      "shape": [
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.attn_hyper_connection.input_mix_weight_down.weight",
+      "n": 1,
+      "shape": [
+        256,
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.attn_hyper_connection.input_mix_weight_up.weight",
+      "n": 1,
+      "shape": [
+        8192,
+        256
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.mlp.experts.down_proj",
+      "n": 1,
+      "shape": [
+        256,
+        2048,
+        512
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.mlp.experts.gate_up_proj",
+      "n": 1,
+      "shape": [
+        256,
+        1024,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.mlp.gate.weight",
+      "n": 1,
+      "shape": [
+        256,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.mlp.shared_expert.down_proj.weight",
+      "n": 1,
+      "shape": [
+        2048,
+        512
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.mlp.shared_expert.gate_proj.weight",
+      "n": 1,
+      "shape": [
+        512,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.mlp.shared_expert.up_proj.weight",
+      "n": 1,
+      "shape": [
+        512,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.mlp.shared_expert_gate.weight",
+      "n": 1,
+      "shape": [
+        1,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.mlp_hyper_connection.block_inject_weight.weight",
+      "n": 1,
+      "shape": [
+        4,
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.mlp_hyper_connection.hc_norm.weight",
+      "n": 1,
+      "shape": [
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.mlp_hyper_connection.input_mix_weight_down.weight",
+      "n": 1,
+      "shape": [
+        256,
+        8192
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.mlp_hyper_connection.input_mix_weight_up.weight",
+      "n": 1,
+      "shape": [
+        8192,
+        256
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.self_attn.indexer.index_qk_proj.weight",
+      "n": 1,
+      "shape": [
+        640,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.self_attn.indexer.k_layernorm.weight",
+      "n": 1,
+      "shape": [
+        128
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.self_attn.indexer.q_layernorm.weight",
+      "n": 1,
+      "shape": [
+        128
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.self_attn.k_norm.weight",
+      "n": 1,
+      "shape": [
+        256
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.self_attn.k_proj.weight",
+      "n": 1,
+      "shape": [
+        512,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.self_attn.o_proj.weight",
+      "n": 1,
+      "shape": [
+        2048,
+        4096
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.self_attn.q_norm.weight",
+      "n": 1,
+      "shape": [
+        256
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.self_attn.q_proj.weight",
+      "n": 1,
+      "shape": [
+        8192,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.layers.*.self_attn.v_proj.weight",
+      "n": 1,
+      "shape": [
+        512,
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.pre_fc_norm_embedding.weight",
+      "n": 1,
+      "shape": [
+        2048
+      ]
+    },
+    {
+      "dtype": "BF16",
+      "key": "mtp.pre_fc_norm_hidden.weight",
+      "n": 1,
+      "shape": [
+        8192
+      ]
+    }
+  ]
+}

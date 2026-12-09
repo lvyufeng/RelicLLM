@@ -1,0 +1,3560 @@
+{
+  "schema": "qwen4-tp2-sm75-prefill-repro-v1",
+  "study_date_utc": "2026-12-07",
+  "model": {
+    "repo": "RadixArk/Qwen4-35B-A3B-NVFP4",
+    "revision": "7d83fac3c8f038eebf69d6373e332853fb5001a7",
+    "snapshot_name": "Qwen4-35B-A3B-NVFP4-7d83fac3",
+    "header_audit": "checkpoint-audit-7d83fac3.json",
+    "header_audit_reproducer": "audit_qwen4_nvfp4_checkpoint.py"
+  },
+  "tokenizer": {
+    "relicllm_repo": "Qwen/Qwen4-35B-A3B",
+    "relicllm_revision": "c06f0c19d9411aba77f8d5948f69ae825c7161cb",
+    "reference": "Tokenizer from the model checkpoint; input is token IDs for both"
+  },
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 2080 Ti",
+    "sm": "7.5",
+    "memory_bytes_per_gpu": 23068868608,
+    "physical_indices": [
+      2,
+      3
+    ],
+    "pci": [
+      "82:00.0",
+      "83:00.0"
+    ],
+    "link": "NVLink (NV2)"
+  },
+  "workload": {
+    "prompt_tokens": 4096,
+    "concurrency": 1,
+    "temperature": 0,
+    "ignore_eos": true,
+    "expected_cached_tokens": 0,
+    "prompt_generator": "Python random.Random(seed).randrange(1000, 200000) for each input ID; warmups advance the same RNG",
+    "prompt_sha256": "sha256(UTF-8 json.dumps(prompt_ids) with Python default separators)",
+    "4k128": {
+      "seed": 327166,
+      "warmups": 1,
+      "timed": 3,
+      "completion_tokens": 128,
+      "stream": true,
+      "measurement": "seconds to first generated token ID"
+    },
+    "4k1_untraced": {
+      "seed": 4242,
+      "warmups": 2,
+      "timed": 5,
+      "completion_tokens": 1,
+      "stream": false,
+      "measurement": "HTTP completion latency; stored in ttft_s by the client"
+    },
+    "4k1_traced": {
+      "seed": 83721,
+      "warmups": 0,
+      "timed": 1,
+      "completion_tokens": 1,
+      "stream": false,
+      "measurement": "HTTP completion latency under CUDA/NVTX capture"
+    }
+  },
+  "relicllm": {
+    "base_git_commit": "4eba1811479c4b76bf4a50af671a619c3bd90b1e",
+    "source_status": "Frozen working-tree snapshots relative to this commit, not pristine commits; exact full tree hashes were not recorded here.",
+    "snapshot_labels": {
+      "frozen-base": "Original trace source; forked from the earlier TP2 validation snapshot",
+      "long-client-adapter": "Benchmark-only ID/usage and ignore-EOS adapter for original and paged-only long runs",
+      "paged-variant": "Paged-only SM75 attention variant for trace",
+      "replica-variant": "Same combined/Marlin snapshot with the long-client adapter; also used for the follow-up non-replay combined FP16 trace.",
+      "frozen-relic-core": "Earlier TP2 validation relic-core snapshot",
+      "paged-relic-core": "Paged-only relic-core operator snapshot",
+      "replica-native-relic-core": "Replica experiment native-check relic-core snapshot",
+      "replay-fixture": "Copy of replica-variant with a disposable 4K-only scheduler fixture replaying the observed DFlash2 widths. Not production scheduler code.",
+      "anatomy-variant": "Follow-up RelicLLM snapshot from anatomy.Kl95arbs/source with opt-in HC and routing kernels and a disposable AR-width fixture for replay arms.",
+      "hc-route-core": "Follow-up relic-core snapshot from hc-route.dX454mgC/core and its isolated sibling extension cache.",
+      "integrated-source": "Integrated prefill benchmark source from integrated.Te9usiMM/source; the AR-width arms use the disposable scheduler fixture.",
+      "integrated-core": "Integrated operators from integrated.Te9usiMM/core, compiled using the isolated hc-route.dX454mgC/ext extension directory.",
+      "device-trial-source": "Resident-cache and reference-index experiment source from device-trial.WyKaCRvU/source; AR-width arms use the disposable 4K fixture.",
+      "device-trial-core": "Resident-cache and reference-index operators from device-trial.WyKaCRvU/core; compiled in the isolated hc-route.dX454mgC/ext extension directory.",
+      "ple-round-source": "Frozen RelicLLM source from ple-round.SdFuPp3Y/source, based on device-trial.WyKaCRvU. At cap 2048 the disposable 4K fixture replays the saved AR positive widths; at cap 4096 it does not apply.",
+      "ple-round-dflash-widths": "Same RelicLLM snapshot at ple-round.SdFuPp3Y/dflash-widths with the disposable DFlash2-width fixture instead. No speculative decoding or reference scheduler behavior.",
+      "ple-round-core": "Frozen operators from ple-round.SdFuPp3Y/core, built with the isolated hc-route.dX454mgC/ext cache.",
+      "norm-conv-source": "Frozen RelicLLM source from norm-conv.kzWsbToI/source, based on ple-validated.jkTsOSzb; the AR-width fixture applies only to the 2048-cap 4K replay.",
+      "norm-conv-dflash-widths": "Same RelicLLM snapshot at norm-conv.kzWsbToI/dflash-widths with the separate fixed DFlash2-width fixture, not the reference scheduler or speculation.",
+      "norm-conv-core": "Frozen operator source from norm-conv.kzWsbToI/core, built in the isolated hc-route.dX454mgC/ext extension directory.",
+      "resident-nanmut-source": "Disposable RelicLLM snapshot nanmut.p34HHRuO/source: ple-validated base, staged overlay, benchmark ID/ignore-EOS adapter, trace annotations, and AR-width fixture (only active at cap 2048 for a 4096-token prompt).",
+      "resident-nanmut-core": "Initial nanmut.p34HHRuO/core: copy of ple-validated.jkTsOSzb/core; used before the new convolution/RoPE modules were added.",
+      "resident-nanmut-dflash-widths": "Disposable nanmut.p34HHRuO/dflash-widths: based on ple-round.SdFuPp3Y/dflash-widths, staged runtime overlay and benchmark adapters; replays DFlash2 positive widths, not speculative decoding.",
+      "resident-nanmut-fusion-core": "Same private nanmut.p34HHRuO/core after the four validated convolution and RoPE Python modules were copied from norm-conv.kzWsbToI/core. The later fusion arms used this version.",
+      "target3500-core": "Disposable target3500.82tr21iU/core, based on resident-nanmut-fusion-core, with the staged flat, padded, prefix predecode and dense reader overlays identified by the round source hashes.",
+      "target3500-source": "Disposable target3500.82tr21iU/source, AR-width fixture; attention_trial.py staged attention call site.",
+      "target3500-src-pad": "Disposable target3500.82tr21iU/src-pad, AR-width fixture; attention_m16.py staged attention call site.",
+      "target3500-src-dec": "Disposable target3500.82tr21iU/src-dec, AR-width fixture; attention_dec.py staged attention call site.",
+      "target3500-src-dense": "Disposable target3500.82tr21iU/src-dense, AR-width fixture; attention_dense.py staged attention call site.",
+      "target3500-src-stable": "Disposable target3500.82tr21iU/src-stable, AR-width fixture; attention_stable.py staged attention call site.",
+      "target3500-src-bulk": "Disposable target3500.82tr21iU/src-bulk with the same AR-width schedule. Uses the staged attention_bulk.py and trial_bulk_selector.py, not the original tiered scorer.",
+      "order-check-source": "Isolated order-check.G4lAGNew/source with the target3500 AR-width scheduler and dense wide/flat narrow prefill dispatch for eligible resident FP8 inputs.",
+      "order-check-core": "Isolated order-check.G4lAGNew/core, with the staged stable-order branch in relic_core/kernels/qsa_indexer_prefill.py. Not a modification to the production copy."
+    },
+    "argv_template_for_all_runs": [
+      "-m",
+      "relicllm",
+      "serve",
+      "--model",
+      "$MODEL",
+      "--tokenizer-path",
+      "$TOKENIZER",
+      "--served-model-name",
+      "q4-prefill",
+      "--backend",
+      "qwen4_exp",
+      "--device",
+      "cuda",
+      "--expert-nvfp4",
+      "--tensor-parallel-size",
+      "2",
+      "--tensor-parallel-master-addr",
+      "127.0.0.1",
+      "--max-batch-size",
+      "1",
+      "--enable-batching",
+      "--max-model-len",
+      "1048576",
+      "--prefill-chunk-tokens",
+      "$CAP",
+      "--no-enable-prefix-caching",
+      "--tensor-parallel-startup-timeout",
+      "600",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "$PORT"
+    ],
+    "env_for_all_runs": {
+      "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+      "OMP_NUM_THREADS": "4",
+      "GLOO_SOCKET_IFNAME": "lo",
+      "NCCL_DEBUG": "WARN",
+      "POCKETLLM_QWEN4_NVFP4_EXACT_FAST": "1",
+      "POCKETLLM_QWEN4_NVFP4_GROUPED_MIN_ROWS": "5",
+      "POCKETLLM_QWEN4_NVFP4_GROUPED_WORKSPACE_MIB": "512",
+      "POCKETLLM_QWEN4_DEVICE_KV_MIB": "1024",
+      "POCKETLLM_QWEN4_DENSE_FP16": "1",
+      "POCKETLLM_QWEN4_DENSE_FP16_MIN_ROWS": "1",
+      "POCKETLLM_QWEN4_DENSE_FP16_LOAD": "1",
+      "POCKETLLM_QWEN4_QSA_REUSE_INDEX_PAGES": "1",
+      "POCKETLLM_QWEN4_HC_FP16": "1",
+      "POCKETLLM_QWEN4_HC_FP16_CACHE": "1",
+      "POCKETLLM_QWEN4_HC_FP16_MIN_ROWS": "1",
+      "POCKETLLM_QWEN4_HC_DOWN_INJECT_FUSED": "1",
+      "POCKETLLM_QWEN4_HC_DOWN_INJECT_FUSED_MAX_ROWS": "16"
+    },
+    "omitted_experiments": [
+      "POCKETLLM_QWEN4_DECODE_GRAPH_WINDOW",
+      "POCKETLLM_QWEN4_GDN_IN_PROJ_FUSED",
+      "POCKETLLM_QWEN4_NVFP4_W4A16",
+      "POCKETLLM_QWEN4_QSA_PHASE_PROFILE",
+      "POCKETLLM_QWEN4_QSA_SPLITK_ROWS",
+      "POCKETLLM_QWEN4_PREFILL_KV_STAGE_MIB",
+      "POCKETLLM_QWEN4_QSA_SCORE_TILE_ROWS",
+      "POCKETLLM_QWEN4_INDEXER_BUDGET"
+    ],
+    "replica_build_env": {
+      "CUDA_HOME": "CUDA 12.4 toolkit root",
+      "TORCH_CUDA_ARCH_LIST": "7.5",
+      "MAX_JOBS": "2",
+      "TORCH_EXTENSIONS_DIR": "isolated extension cache"
+    },
+    "transport": "All 4K/128 runs use the disposable adapter to report every sampled ID and disable EOS termination; the 4K/1 route is ordinary non-streaming completion.",
+    "replay_fixture": {
+      "base_snapshot": "replica-variant",
+      "prompt_tokens": 4096,
+      "scheduler_cap": 2048,
+      "positive_span_tokens": [
+        2048,
+        256,
+        1792
+      ],
+      "source": "Reference DFlash2 worker NVTX for the captured prompt; not the autoregressive reference shape."
+    },
+    "ar_replay_fixture": {
+      "base_snapshot": "anatomy-variant",
+      "prompt_tokens": 4096,
+      "scheduler_cap": 2048,
+      "positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "source": "Reference AR worker NVTX for the captured prompt; separate from the DFlash2-width fixture. Not production scheduler code."
+    },
+    "ple_round": {
+      "base_snapshot_root": "device-trial.WyKaCRvU",
+      "snapshot_root": "ple-round.SdFuPp3Y",
+      "env": {
+        "TORCH_EXTENSIONS_DIR": "$root/hc-route.dX454mgC/ext"
+      },
+      "speculation": false,
+      "runner": {
+        "sha256": "55299a0ec78702d8425dc6ef82b37d836f2bee2cdd6c834a98343c485e96f113",
+        "note": "Common experiment operator runner (not a bundle payload); wrapper supplies the per-arm environment and OURS_DTYPE=half."
+      },
+      "fixtures": {
+        "ar-width": {
+          "source_snapshot": "ple-round-source",
+          "positive_span_tokens": [
+            2048,
+            64,
+            1984
+          ],
+          "source_reference_trace": "ref-ar",
+          "schedule_source_sha256": "15571eb92a7aeeda251e7e1ac2a277fb3a47d236171cbc290cf67e5b7ffbed43"
+        },
+        "dflash-width": {
+          "source_snapshot": "ple-round-dflash-widths",
+          "positive_span_tokens": [
+            2048,
+            256,
+            1792
+          ],
+          "source_reference_trace": "reference-2048",
+          "schedule_source_sha256": "094f3aa34c86d6c30bc5ec7c854f23da3e13f6ba56967d6e96435f1f227f7853"
+        }
+      }
+    },
+    "norm_conv_round": {
+      "base_snapshot_root": "ple-validated.jkTsOSzb",
+      "snapshot_root": "norm-conv.kzWsbToI",
+      "env": {
+        "TORCH_EXTENSIONS_DIR": "$root/hc-route.dX454mgC/ext"
+      },
+      "speculation": false,
+      "runner": {
+        "sha256": "55299a0ec78702d8425dc6ef82b37d836f2bee2cdd6c834a98343c485e96f113",
+        "note": "Common experiment operator runner (not a bundle payload); wrapper supplies the per-arm environment and OURS_DTYPE=half."
+      },
+      "fixtures": {
+        "ar-width": {
+          "source_snapshot": "norm-conv-source",
+          "positive_span_tokens": [
+            2048,
+            64,
+            1984
+          ],
+          "source_reference_trace": "ref-ar"
+        },
+        "dflash-width": {
+          "source_snapshot": "norm-conv-dflash-widths",
+          "positive_span_tokens": [
+            2048,
+            256,
+            1792
+          ],
+          "source_reference_trace": "reference-2048"
+        }
+      },
+      "pinned_operator_sources": {
+        "gdn_conv": {
+          "installed_vllm_path": "vllm/model_executor/layers/mamba/ops/causal_conv1d.py",
+          "installed_sha256": "e0561add6ebfe68827dfe3c1506e9960d1427d86a74f7dd52528c5f48d6db7e8",
+          "reference_blob": "d440fd07bc43a34a4b365dbd08a753dd58a3b01e",
+          "specialization": "FP16 SM75 four-tap, one eligible 64-4096-row lane with the GDN preparation path; ordered accumulation, fused SiLU and raw carry update."
+        },
+        "qsa_rope": {
+          "installed_vllm_path": "vllm/model_executor/layers/fused_qk_norm_rope.py",
+          "installed_sha256": "9b3cd5555142a76de9b9feea278e584d8b4720cd9627f5907bdf9b2b1a216533",
+          "reference_source_lines_inclusive": [
+            16,
+            136
+          ],
+          "specialization": "FP16 SM75 packed prefill with the canonical contiguous text rope table; Q/K RMSNorm, partial RoPE and raw gate copy, not the reference QSA cache writer."
+        }
+      }
+    },
+    "resident_round": {
+      "snapshot_root": "nanmut.p34HHRuO",
+      "base_snapshot_root": "ple-validated.jkTsOSzb",
+      "env": {
+        "TORCH_EXTENSIONS_DIR": "$root/hc-route.dX454mgC/ext"
+      },
+      "speculation": false,
+      "fp8_decode": "Disposable snapshot only: its QSA GPU-only prefill reader treated the unset POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE as false, so E4M3 NaN codes decode to signed 480 rather than propagate NaNs. No NaN incidence or isolated NaN-mode effect was measured. Production resident-reader semantics remain NaN-preserving; this is not a production option or a changed default.",
+      "host_mirror": "The mirror control retains a host KV copy. On the isolated traces, GPU-only removes all observed QSA-scoped D2H, not the final 8-byte D2H elsewhere on each card.",
+      "fixtures": {
+        "ar-width": {
+          "source_snapshot": "resident-nanmut-source",
+          "positive_span_tokens": [
+            2048,
+            64,
+            1984
+          ],
+          "schedule_source_sha256": "15571eb92a7aeeda251e7e1ac2a277fb3a47d236171cbc290cf67e5b7ffbed43",
+          "source_reference_trace": "ref-ar"
+        },
+        "dflash-width": {
+          "source_snapshot": "resident-nanmut-dflash-widths",
+          "positive_span_tokens": [
+            2048,
+            256,
+            1792
+          ],
+          "schedule_source_sha256": "094f3aa34c86d6c30bc5ec7c854f23da3e13f6ba56967d6e96435f1f227f7853",
+          "source_reference_trace": "reference-2048"
+        },
+        "single": {
+          "source_snapshot": "resident-nanmut-source",
+          "positive_span_tokens": [
+            4096
+          ],
+          "note": "Cap 4096; the 2048-cap fixture is inactive."
+        }
+      },
+      "runner": {
+        "sha256": "55299a0ec78702d8425dc6ef82b37d836f2bee2cdd6c834a98343c485e96f113",
+        "note": "Common experiment operator runner (not a bundle payload); wrapper supplies the per-arm environment and OURS_DTYPE=half."
+      },
+      "staged_overlay_sha256_before_benchmark_adapters": {
+        "relicllm/backends/qwen4_exp_backend.py": "dbc2e969a30703d918bc0127de3c4aee8f3249f250364bf5a5c96afa1bbceb2e",
+        "relicllm/models/qwen4_exp/attention.py": "b63a1552c69791a660730a16a52caf55290540e873b061cb1e13cb741f9c613a",
+        "relicllm/models/qwen4_exp/builder.py": "f26bfa82fbd139a0d199c1331e3bb28262fc82f86a04419b754ae8691d74209c",
+        "relicllm/models/qwen4_exp/model.py": "17eca77772be6090df1d00954ed9056fa214ac77040a1e39146a7291935e9387"
+      },
+      "width_provenance": "The two rank traces observe the AR widths. Untraced long-run widths are identified by the source and cap, not measured by the HTTP client. No ordinary cap-2048 scheduler or speculative RelicLLM arm was tested in this round.",
+      "excluded_attempts": [
+        {
+          "run_id": "ours-2048.vCk2BGGj",
+          "reason": "Aborted before any 128-ID result: the first fusion attempt did not have the convolution module in the initial core. Not a latency or ID sample."
+        }
+      ]
+    },
+    "target3500_round": {
+      "snapshot_root": "target3500.82tr21iU",
+      "base_snapshot_root": "nanmut.p34HHRuO",
+      "speculation": false,
+      "reference_fixture": {
+        "prefill_cap": 2048,
+        "positive_span_tokens": [
+          2048,
+          64,
+          1984
+        ],
+        "schedule_source_sha256": "15571eb92a7aeeda251e7e1ac2a277fb3a47d236171cbc290cf67e5b7ffbed43",
+        "source_reference_trace": "ref-ar"
+      },
+      "note": "Staged reader experiments only, not a port of an upstream dense path. All eight 4K/128 arms are separate untraced processes. They inherited the disposable resident reader with NaN preservation off, both PLE paths and both prefill fusions. Timing target: 3500 input tokens/second, subject to identical 3 x 128 IDs vs pinned original. Runtime default unchanged.",
+      "env": {
+        "TORCH_EXTENSIONS_DIR": "$root/hc-route.dX454mgC/ext"
+      },
+      "plans": {
+        "flat": {
+          "2048": [
+            2,
+            1
+          ],
+          "64": [
+            2,
+            1
+          ],
+          "1984": [
+            2,
+            1
+          ]
+        },
+        "padded": {
+          "2048": [
+            4,
+            1
+          ],
+          "64": [
+            2,
+            1
+          ],
+          "1984": [
+            4,
+            1
+          ]
+        }
+      },
+      "source_files_sha256": {
+        "runner_trial.sh": "d2cb800aa53a49336153dec28929c7536b464a9394d1111592ff31020831685b",
+        "run3500.sh": "b352c70fab6cf47394924282727b8001df7d38da296030ce69a76659af46ccab",
+        "run_next.sh": "c59c19dcb5085168ee8b6366ca66eedd251c89f6be7df7987bc3fdfdb1fcf59e",
+        "run_dense.sh": "3ced84bc28f45feff6cc6f2b468cb2fdb7b170b8125de3b26132e11bd9bdf55b",
+        "run_repeat.sh": "08e0abe61983bb8a79284e0197a47c9c65f2d6d044f36745d4c80b519fe28675",
+        "run_dense_trace.sh": "bac5cedd07aec26e68b3420baf48e916be80e01ae94779b6523b26b0fa28e777",
+        "attention.py": "b63a1552c69791a660730a16a52caf55290540e873b061cb1e13cb741f9c613a",
+        "attention_trial.py": "36c96b2b3315b795ba762d7623e4f10ec1bb335c5958d2d2684b5927d76bc3b8",
+        "attention_dec.py": "756c107ad21808b2dd489b51bfc267470438f9a918a4ff27cc8cf5289aff0e0f",
+        "attention_m16.py": "9a6c777cb47f73a0a4ef6d17ac68b9339e08540d84ade4093baa7fab7f63aada",
+        "attention_dense.py": "d8d8539a43fb48212cd20a8e6ed7c8ec60b7fffcd652806c701df8087bf40ef8",
+        "attention_stable.py": "d68dd02d6744e6e4eeff86015391675dbce122b1c0d63c7dff0487b998816bae",
+        "_qsa_sparse_paged_attention_kernels.py": "ee6cdd54ab9521bec00f6c129bc07593f03c482cc54d53c42936150353e0251e",
+        "_trial_flat_kernels.py": "932cf4e4c1809604d3ab406594fe2b3a0475dc83c5f33cbf6b2691bcaaceda58",
+        "qsa_sparse_paged_attention.py": "4bb0670e0e05716995dc879ff015852b73953db47118fde887877191ad6664d1",
+        "trial_flat_attention.py": "292e1fafae21c9927a3e87f9fd63060f606fcf517daf7591eadad724e5eb3866",
+        "trial_predecode_attention.py": "224236e69941fce0637f9c4e358cbfc208e3101bbf28142ecc1aa09120ee7304",
+        "trial_m16_attention.py": "59f143a168eab3d83dbe6412eccd90f8c9512e7737ae88ac6f57de2ee510a9ff",
+        "trial_dense_mm.py": "42873d64f9ba9ec1e2aed8844b5d8756955cb470d6617a08255081a3da90d3b2",
+        "predecode-overlay/relic_core/kernels/qsa_predecode_sm75.py": "56fc4b5ec443d36259da71cf1a16e67980944d145707af9f5900f04f30ca257f",
+        "tune.py": "ce6ad532ec82cb3d8ba2c36a1fbc89c008a405f18319ca7355a061651ac4d773",
+        "compare_decoded_pad.py": "021e635b72b4df26da8843d8d7bfdebdb3715e4db6f7e66525e31416b5082cde",
+        "test_dense.py": "7f8527ee290209b1a21d158ba9f47fe576832e613ea4317d24e95b13b2b8ba23",
+        "build_flat.py": "b9cbe64b2b8bf37b121b18525cbef110c05d7f6c0e182932c23962499945f165",
+        "plan.json": "e2ce095f9a16c95ef877501f0f8fa39327f77d71d2d639b5d10b074f3d71264d",
+        "pad-plan.json": "618941c6d2dedd2924626d80f7686dcc9a6b3b89e8cb378bbac4c336362d8a2b",
+        "attention_bulk.py": "65e8c0b2eeca9cf3e739ee056fba1e6d63d9bf625f706b7313fadab0a7f85eb8",
+        "trial_bulk_selector.py": "9db3fb2d9464970dc705b6bd36b053f7de3c035464eee4a42d8390f3c6f79ff2",
+        "run_bulk.sh": "4190bc3a03d8f5250da3b308ae5195dbb7a109734d461ddd1a206aea0512ca9e"
+      },
+      "replay_evidence": {
+        "scope": "One separately captured 4K request. First QSA layer seen by rank 0, one set of query, gate, interleaved KV and packed selected-ID/count tensors for each of the three prefill spans. FP16 bit comparisons against the inherited sparse reader on the same captured inputs; not an all-layer, all-rank, or end-to-end equality test. CUDA event microtimings are not TTFT. The dense replay also tests the 64-row span, unlike the timed server which uses the flat sparse reader there.",
+        "shape_by_span": [
+          [
+            0,
+            2048
+          ],
+          [
+            2048,
+            64
+          ],
+          [
+            2112,
+            1984
+          ]
+        ],
+        "captured_tensor_payloads": "Operator archive only; no .pt, ckpt or SQLite files here.",
+        "files": {
+          "replay.json": "controls/target3500-flat-replay.json",
+          "cmp-report.json": "controls/target3500-sparse-replay.json",
+          "dense-replay.json": "controls/target3500-dense-replay.json"
+        }
+      }
+    },
+    "order_check_round": {
+      "snapshot_root": "order-check.G4lAGNew",
+      "base_snapshot_root": "target3500.82tr21iU",
+      "base_configuration": "4k128-target3500-dense",
+      "speculation": false,
+      "reference_fixture": {
+        "prefill_cap": 2048,
+        "positive_span_tokens": [
+          2048,
+          64,
+          1984
+        ],
+        "schedule_source_sha256": "15571eb92a7aeeda251e7e1ac2a277fb3a47d236171cbc290cf67e5b7ffbed43",
+        "source_reference_trace": "ref-ar"
+      },
+      "plans": {
+        "flat": {
+          "2048": [
+            2,
+            1
+          ],
+          "64": [
+            2,
+            1
+          ],
+          "1984": [
+            2,
+            1
+          ]
+        }
+      },
+      "env": {
+        "TORCH_EXTENSIONS_DIR": "$root/hc-route.dX454mgC/ext"
+      },
+      "selector_artifact": "sources/order-check/qsa_indexer_prefill.py",
+      "selector_runtime_path": "relic_core/kernels/qsa_indexer_prefill.py",
+      "source_files_sha256": {
+        "qsa_indexer_prefill.py": "598c8253001c02e69aea489e1c1981297d9906e35f60efc1d1e55cb0b8696c17",
+        "run-order.sh": "10cb693eb1cde09254491c9b71f8f3555693556984281e3875cc783862703a95",
+        "run-conv-control.sh": "ee9f34c30c9a9746d0a5a5d32bcfe3942276d195ffd78e3b58482ed3528a0dfe",
+        "run-isolate.sh": "ae18af164d1681ea9a56593d623b26daafae04df3bd1e1c3c03749c3dba528ce",
+        "run-isolate2.sh": "fe505913eabaefcdb69101e6ce88eb18fe37951fabbf10d1d2f8b066fbcb3009",
+        "run-isolate3.sh": "03391d1579a19b343eadbf22f9ce9254a9d24d9bbb4f0f023f3412f9d479aac0",
+        "runner_trial.sh": "d2cb800aa53a49336153dec28929c7536b464a9394d1111592ff31020831685b",
+        "runner_bf16kv.sh": "d0e5b97622580b8b786f0994aca5136c94e67a2c59362cf2e4b12199739b3e9a",
+        "run-isolate4.sh": "bd1020fbc1588cba4635c16d3170e02140c19362bbdcc2be86a4cdfa75259c15"
+      },
+      "method": "Nine fresh untraced RelicLLM servers. All use the same three measured prompts after a discarded warmup. The staging-only selector retains the MQA logits and expands groups after stable descending argsort, with equal scores broken by ascending group and identity order within budget. A and B are repeated all-on configurations; one control each disables GDN convolution, PLE compute, PLE lookup, reference hyper-connections, reference routing or Marlin, and a joint control switches to BF16 KV and turns off GPU-only KV. No new profiler or logit capture.",
+      "rejected_configuration": {
+        "record": "controls/order-check-packed-proj-refusal.txt",
+        "settings": {
+          "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "0",
+          "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1"
+        },
+        "outcome": "Both TP ranks refused at layer construction; no request was served and no benchmark file exists.",
+        "guard": "Qwen4 QSA RoPE prefill requires the FP16 SM75 packed QSA projection",
+        "timing_valid": false
+      },
+      "fork_state_diagnostic": {
+        "path": "../tp2-sm75-fork-state/",
+        "status": "complete-crossover-inconclusive",
+        "contributes_no_row": true,
+        "why": "The replay did not reproduce its own arm, so the crossover has no matrix. The diagnostic also ran a served-path control: two fresh original server processes with the archived original launch, two cohorts each, all twelve requests at zero cached tokens. Against the archived original cohort the differing positions were 0/84/0, 0/0/0, 0/0/127 and 0/84/0, so prompt 1 reproduced in all four cohorts, prompt 2 in two and prompt 3 in three. The single archived original cohort is therefore not reproducible across fresh processes, and the gate that demands all 384 of its IDs cannot be passed at those positions by any implementation, including a rerun of the original. The archived repeatability control missed this because its two repeat files are two cohorts of one server process. The gate is not restated or relaxed here: every arm in this bundle remains recorded as not passed.",
+        "cache_capacity": 1048576,
+        "served_path_control": {
+          "record": "../tp2-sm75-fork-state/original-fresh-process.json",
+          "cohorts": [
+            "../tp2-sm75-fork-state/served/served-base-1-repeat-1.json",
+            "../tp2-sm75-fork-state/served/served-base-1-repeat-2.json",
+            "../tp2-sm75-fork-state/served/served-base-2-repeat-1.json",
+            "../tp2-sm75-fork-state/served/served-base-2-repeat-2.json"
+          ],
+          "timing_valid": false,
+          "differing_positions_vs_archived_original": [
+            [
+              0,
+              84,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              127
+            ],
+            [
+              0,
+              84,
+              0
+            ]
+          ],
+          "cohorts_per_server_process": 2,
+          "repeatability_control_is_one_process": true
+        }
+      }
+    }
+  },
+  "vllm-2080ti": {
+    "manager_tag": "v0.3.4-post1",
+    "manager_commit": "a7009b18fedbe0bbe69ff560c27bd4fd005cd066",
+    "upstream_version": "v0.34.0",
+    "upstream_commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+    "image_tag": "vllm-2080ti:0.3.4-post1-vllm0.34.0",
+    "image_id": "sha256:70d49e19a084bf6c971dc4b43e92545914dc4abef9f935711044619fb2b4823d",
+    "image_repo_digest": "vllm-2080ti@sha256:70d49e19a084bf6c971dc4b43e92545914dc4abef9f935711044619fb2b4823d",
+    "spec_variants": {
+      "ar": {
+        "mode": "autoregressive",
+        "speculative_config": null
+      },
+      "dflash2-7": {
+        "mode": "DFlash2",
+        "speculative_config": {
+          "method": "dflash",
+          "num_speculative_tokens": 7,
+          "model": "$DRAFT",
+          "attention_backend": "TRITON_ATTN",
+          "kv_cache_dtype": "float16",
+          "draft_sample_method": "greedy"
+        }
+      }
+    },
+    "local_draft_snapshot_name": "Qwen4-35B-A3B-Dflash2",
+    "argv_template_for_all_runs": [
+      "vllm",
+      "serve",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "$PORT",
+      "--model",
+      "$MODEL",
+      "--served-model-name",
+      "q4-prefill",
+      "--dtype",
+      "half",
+      "--tensor-parallel-size",
+      "2",
+      "--generation-config",
+      "auto",
+      "--gpu-memory-utilization",
+      "0.95",
+      "--max-model-len",
+      "524288",
+      "--enable-chunked-prefill",
+      "--max-num-seqs",
+      "2",
+      "--max-num-batched-tokens",
+      "2048",
+      "--trust-remote-code",
+      "--moe-backend",
+      "marlin",
+      "--kernel-config.enable_jit_warmup=false",
+      "--engram-config",
+      "{\"cpu_offload\":true,\"disk_offload\":false}",
+      "--no-enable-extensible-kv-cache",
+      "--long-prefill-token-threshold",
+      "2560",
+      "--quantization",
+      "modelopt_mixed",
+      "--kv-cache-dtype",
+      "fp8",
+      "--mamba-cache-mode",
+      "align",
+      "--enable-prefix-caching",
+      "--enable-prompt-tokens-details",
+      "--language-model-only",
+      "--limit-mm-per-prompt",
+      "{\"image\":64,\"video\":0,\"audio\":0}",
+      "--mm-processor-kwargs",
+      "{\"size\":{\"shortest_edge\":65536,\"longest_edge\":1048576}}",
+      "--disable-log-stats",
+      "--additional-config",
+      "{\"gdn_prefill_backend\":\"flashqla_legacy\"}",
+      "--compilation-config",
+      "{\"mode\":0,\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}"
+    ],
+    "env_for_all_runs": {
+      "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+      "VLLM_KV_CACHE_LAYOUT": "BLNHC",
+      "VLLM_SPARSE_INDEXER_MAX_LOGITS_MB": "32"
+    },
+    "transport": "Request return_token_ids plus streaming usage for the 4K/128 client.",
+    "scheduler_width_audit": "reference-scheduler-audit.json"
+  },
+  "capture": {
+    "nsight_systems": "2025.3.2.474",
+    "export_schema": "3.20.3",
+    "launch_switches": [
+      "--trace=cuda,nvtx",
+      "--wait=all"
+    ],
+    "start_switches": [
+      "--sample=none",
+      "--cpuctxsw=none",
+      "--export=sqlite"
+    ],
+    "annotations": "RelicLLM worker iteration/model and vLLM worker/model q4:phase[:detail] scopes; on the latter the NVTX hooks are trace-only. The reference stop produced a QDSTRM which was imported and exported by the matching host Nsight install.",
+    "attribution": "Same serialized process prefix and correlationId, then the exact launch thread and narrowest enclosing q4 range. Positive GPU intervals are unioned across streams per card; CUDA synchronization waits are not GPU activity."
+  },
+  "4k128_runs": {
+    "4k128-base": {
+      "run_id": "ours-4096.aeM3Of4b",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "bfloat16",
+      "dtype_flag": null,
+      "source_snapshot": "long-client-adapter",
+      "core_snapshot": "paged-relic-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "0"
+      },
+      "trace": false,
+      "dataset": "initial"
+    },
+    "4k128-paged": {
+      "run_id": "ours-4096.O1gp9h9B",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "bfloat16",
+      "dtype_flag": null,
+      "source_snapshot": "long-client-adapter",
+      "core_snapshot": "paged-relic-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "initial"
+    },
+    "4k128-ar": {
+      "run_id": "reference-2048.43U8kRdn",
+      "engine": "vllm-2080ti",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "variant": "ar",
+      "trace": false,
+      "dataset": "initial"
+    },
+    "4k128-dflash": {
+      "run_id": "reference-2048.zCkPhhkn",
+      "engine": "vllm-2080ti",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "variant": "dflash2-7",
+      "trace": false,
+      "dataset": "initial"
+    },
+    "4k128-marlin": {
+      "run_id": "ours-4096.IDq9JUD4",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "bfloat16",
+      "dtype_flag": "bf16",
+      "source_snapshot": "replica-variant",
+      "core_snapshot": "replica-native-relic-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "0",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "0",
+        "POCKETLLM_QWEN4_KV_FP8": "0",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "0"
+      },
+      "trace": false,
+      "dataset": "initial"
+    },
+    "4k128-full-bf16": {
+      "run_id": "ours-4096.hPRvO2dk",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "bfloat16",
+      "dtype_flag": "bf16",
+      "source_snapshot": "replica-variant",
+      "core_snapshot": "replica-native-relic-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_KV_FP8": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "initial"
+    },
+    "4k128-full-fp16": {
+      "run_id": "ours-4096.apZ864N7",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "replica-variant",
+      "core_snapshot": "replica-native-relic-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_KV_FP8": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "initial"
+    },
+    "4k128-matched": {
+      "run_id": "ours-2048.LWSR14Ks",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "replay-fixture",
+      "core_snapshot": "replica-native-relic-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_KV_FP8": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up",
+      "replay_positive_span_tokens": [
+        2048,
+        256,
+        1792
+      ]
+    },
+    "4k128-hc-only": {
+      "run_id": "ours-4096.nnrSqhJm",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "anatomy-variant",
+      "core_snapshot": "hc-route-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_KV_FP8": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "0"
+      },
+      "trace": false,
+      "dataset": "follow-up-hc-route",
+      "hc_route_min_prefill_rows": 64
+    },
+    "4k128-route-only": {
+      "run_id": "ours-4096.XOfusYjG",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "anatomy-variant",
+      "core_snapshot": "hc-route-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_KV_FP8": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "0",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-hc-route",
+      "hc_route_min_prefill_rows": 64
+    },
+    "4k128-hc-route": {
+      "run_id": "ours-4096.aOTivZUm",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "anatomy-variant",
+      "core_snapshot": "hc-route-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_KV_FP8": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-hc-route",
+      "hc_route_min_prefill_rows": 64
+    },
+    "4k128-ar-split": {
+      "run_id": "ours-2048.YF7bclxK",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "anatomy-variant",
+      "core_snapshot": "hc-route-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_KV_FP8": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "0",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "0"
+      },
+      "trace": false,
+      "dataset": "follow-up-hc-route",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64
+    },
+    "4k128-ar-split-hc-route": {
+      "run_id": "ours-2048.85SGWGb3",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "anatomy-variant",
+      "core_snapshot": "hc-route-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_KV_FP8": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-hc-route",
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64
+    },
+    "4k128-flashqla-isolated": {
+      "run_id": "ours-4096.pdm1eGc3",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "bfloat16",
+      "dtype_flag": "bf16",
+      "source_snapshot": "anatomy-variant",
+      "core_snapshot": "hc-route-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "0",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "0",
+        "POCKETLLM_QWEN4_KV_FP8": "0",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "0",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "0"
+      },
+      "trace": false,
+      "dataset": "follow-up-hc-route"
+    },
+    "4k128-prep-4096": {
+      "run_id": "ours-4096.b1jbuXYZ",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "integrated-source",
+      "core_snapshot": "integrated-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "0",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "0",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "0"
+      },
+      "trace": false,
+      "dataset": "follow-up-integrated",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ]
+    },
+    "4k128-integrated-4096": {
+      "run_id": "ours-4096.UZDXYT9s",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "integrated-source",
+      "core_snapshot": "integrated-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-integrated",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64
+    },
+    "4k128-integrated-ar": {
+      "run_id": "ours-2048.fTtBMJfp",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "integrated-source",
+      "core_snapshot": "integrated-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-integrated",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64
+    },
+    "4k128-reference-index-ar": {
+      "run_id": "ours-2048.igkmE6nE",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "device-trial-source",
+      "core_snapshot": "device-trial-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "0",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-cache",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64
+    },
+    "4k128-resident-ar": {
+      "run_id": "ours-2048.UDe4dQxF",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "device-trial-source",
+      "core_snapshot": "device-trial-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "0"
+      },
+      "trace": false,
+      "dataset": "follow-up-cache",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64
+    },
+    "4k128-resident-reference-ar": {
+      "run_id": "ours-2048.CVNfP0Bv",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "device-trial-source",
+      "core_snapshot": "device-trial-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-cache",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64
+    },
+    "4k128-resident-single": {
+      "run_id": "ours-4096.T0mi142f",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "device-trial-source",
+      "core_snapshot": "device-trial-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-cache",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64
+    },
+    "4k128-ple-gate-ar": {
+      "run_id": "ours-2048.1ak4evSE",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "ple-round-source",
+      "core_snapshot": "ple-round-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "0",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "0",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-ple",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "prefill_width_mode": "ar-width"
+    },
+    "4k128-ple-lookup-ar": {
+      "run_id": "ours-2048.S6dNkIsR",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "ple-round-source",
+      "core_snapshot": "ple-round-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "0",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "0"
+      },
+      "trace": false,
+      "dataset": "follow-up-ple",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "prefill_width_mode": "ar-width"
+    },
+    "4k128-ple-all-ar": {
+      "run_id": "ours-2048.6K9V1yJq",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "ple-round-source",
+      "core_snapshot": "ple-round-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "0",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-ple",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "prefill_width_mode": "ar-width"
+    },
+    "4k128-ple-gpu-ar": {
+      "run_id": "ours-2048.u4jo2ZhP",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "ple-round-source",
+      "core_snapshot": "ple-round-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-ple",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "prefill_width_mode": "ar-width"
+    },
+    "4k128-ple-all-single": {
+      "run_id": "ours-4096.Lmk76mJR",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "ple-round-source",
+      "core_snapshot": "ple-round-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-ple",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "unforced-single-span"
+    },
+    "4k128-ple-all-dflash-widths": {
+      "run_id": "ours-2048.u7tlOua7",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "ple-round-dflash-widths",
+      "core_snapshot": "ple-round-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "0",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-ple",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        256,
+        1792
+      ],
+      "paged_prefill_min_rows": 64,
+      "prefill_width_mode": "dflash-width"
+    },
+    "4k128-ref-conv-ar": {
+      "run_id": "ours-2048.Dl6GGFOX",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "norm-conv-source",
+      "core_snapshot": "norm-conv-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "0",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "0"
+      },
+      "trace": false,
+      "dataset": "follow-up-norm-conv",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "prefill_width_mode": "ar-width"
+    },
+    "4k128-ref-rope-ar": {
+      "run_id": "ours-2048.ZjvZHFNE",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "norm-conv-source",
+      "core_snapshot": "norm-conv-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "0",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "0",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-norm-conv",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "prefill_width_mode": "ar-width"
+    },
+    "4k128-ref-both-ar": {
+      "run_id": "ours-2048.tPDnoj2c",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "norm-conv-source",
+      "core_snapshot": "norm-conv-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "0",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-norm-conv",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "prefill_width_mode": "ar-width"
+    },
+    "4k128-ref-both-dflash-widths": {
+      "run_id": "ours-2048.aX2IW9Di",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "norm-conv-dflash-widths",
+      "core_snapshot": "norm-conv-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "0",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-norm-conv",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        256,
+        1792
+      ],
+      "paged_prefill_min_rows": 64,
+      "prefill_width_mode": "dflash-width"
+    },
+    "4k128-ref-both-single": {
+      "run_id": "ours-4096.9TKHZ3Ok",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "norm-conv-source",
+      "core_snapshot": "norm-conv-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-norm-conv",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "unforced-single-span"
+    },
+    "4k128-resident-nanoff-ar": {
+      "run_id": "ours-2048.GTi5amkm",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "resident-nanmut-source",
+      "core_snapshot": "resident-nanmut-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-resident",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64
+    },
+    "4k128-resident-conv-ar": {
+      "run_id": "ours-2048.EwNbYipw",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "resident-nanmut-source",
+      "core_snapshot": "resident-nanmut-fusion-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "0"
+      },
+      "trace": false,
+      "dataset": "follow-up-resident",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64
+    },
+    "4k128-resident-rope-ar": {
+      "run_id": "ours-2048.bRCb0Nxh",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "resident-nanmut-source",
+      "core_snapshot": "resident-nanmut-fusion-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "0",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-resident",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64
+    },
+    "4k128-resident-both-ar": {
+      "run_id": "ours-2048.cTHjiN1B",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "resident-nanmut-source",
+      "core_snapshot": "resident-nanmut-fusion-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-resident",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64
+    },
+    "4k128-resident-both-single": {
+      "run_id": "ours-4096.5zs0lzNQ",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "resident-nanmut-source",
+      "core_snapshot": "resident-nanmut-fusion-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-resident",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "single",
+      "paged_prefill_min_rows": 64
+    },
+    "4k128-resident-both-dflash-widths": {
+      "run_id": "ours-2048.2JzCgim3",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "resident-nanmut-dflash-widths",
+      "core_snapshot": "resident-nanmut-fusion-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-resident",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "dflash-width",
+      "replay_positive_span_tokens": [
+        2048,
+        256,
+        1792
+      ],
+      "paged_prefill_min_rows": 64
+    },
+    "4k128-nanmut-mirror-ar": {
+      "run_id": "ours-2048.uyyBt7cD",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "resident-nanmut-source",
+      "core_snapshot": "resident-nanmut-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "0",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-resident",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64
+    },
+    "4k128-resident-nanoff-single": {
+      "run_id": "ours-4096.A7GfYJMN",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "resident-nanmut-source",
+      "core_snapshot": "resident-nanmut-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-resident",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "single",
+      "paged_prefill_min_rows": 64
+    },
+    "4k128-target3500-base": {
+      "run_id": "ours-2048.UbnRkG20",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "target3500-source",
+      "core_snapshot": "target3500-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1"
+      },
+      "trace": false,
+      "dataset": "follow-up-target3500",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "base",
+      "trial_driver": "run3500.sh",
+      "trial_driver_mode": "baseline",
+      "trial_notes": "Inherited sparse attention; Q4_FLAT_PLAN not enabled."
+    },
+    "4k128-target3500-flat": {
+      "run_id": "ours-2048.MSqVj7zI",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "target3500-source",
+      "core_snapshot": "target3500-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-target3500",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "flat",
+      "trial_driver": "run3500.sh",
+      "trial_driver_mode": "flat",
+      "trial_notes": "Single owned identity page with flat address calculation and replay-selected warps/stages; same sparse reader arithmetic."
+    },
+    "4k128-target3500-padded": {
+      "run_id": "ours-2048.jTnLcjnl",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "target3500-src-pad",
+      "core_snapshot": "target3500-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [4, 1], \"64\": [2, 1], \"1984\": [4, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-target3500",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "padded",
+      "trial_driver": "run_next.sh",
+      "trial_driver_mode": "padded",
+      "trial_notes": "Flat sparse reader with query-head tile padded to at least 16 and replay-selected warps/stages."
+    },
+    "4k128-target3500-decoded": {
+      "run_id": "ours-2048.j1G4vLCv",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "target3500-src-dec",
+      "core_snapshot": "target3500-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}",
+        "RELIC_QSA_PREDECODE_SM75": "both"
+      },
+      "trace": false,
+      "dataset": "follow-up-target3500",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "decoded",
+      "trial_driver": "run_next.sh",
+      "trial_driver_mode": "decoded",
+      "trial_notes": "Convert the live E4M3 K/V prefix once per prefill attention call at 2048 and 1984 rows. 64 rows use flat sparse. Not autoregressive decode."
+    },
+    "4k128-target3500-dense": {
+      "run_id": "ours-2048.fZuLhCmB",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "target3500-src-dense",
+      "core_snapshot": "target3500-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-target3500",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "dense",
+      "trial_driver": "run_dense.sh",
+      "trial_driver_mode": "dense",
+      "trial_notes": "Dense QK and PV only for the two wide spans, sparse membership and FP16 probabilities; flat sparse on 64."
+    },
+    "4k128-target3500-dense-repeat": {
+      "run_id": "ours-2048.Z4KvsrAz",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "target3500-src-dense",
+      "core_snapshot": "target3500-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-target3500",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "dense-repeat",
+      "trial_driver": "run_repeat.sh",
+      "trial_driver_mode": "dense-repeat",
+      "trial_notes": "New server process with the same dense reader, native selector, fixture and client."
+    },
+    "4k128-target3500-dense-original-selector": {
+      "run_id": "ours-2048.MzQYZnwO",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "target3500-src-stable",
+      "core_snapshot": "target3500-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-target3500",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "dense-original-selector",
+      "trial_driver": "run_repeat.sh",
+      "trial_driver_mode": "dense-original-selector",
+      "trial_notes": "Same dense dispatch but original tiered cache.select_prefill selector, not the native scorer/top-k, including on the 64-row span; pads selected IDs to the reader width."
+    },
+    "4k128-target3500-dense-bulk-selector": {
+      "run_id": "ours-2048.cGwvcg69",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "target3500-src-bulk",
+      "core_snapshot": "target3500-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-target3500",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "dense-bulk-selector",
+      "trial_driver": "run_bulk.sh",
+      "trial_driver_mode": "bulk",
+      "trial_notes": "Original stable priority policy applied to bulk FP32 group scores, not the tiered selector GEMM geometry. Dense on wide spans, flat sparse on 64. No general equivalence assumed."
+    },
+    "4k128-order-check-a": {
+      "run_id": "ours-2048.2Cdj4hoZ",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "order-check-source",
+      "core_snapshot": "order-check-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-order-check",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "stable-order-dense",
+      "trial_driver": "run-order.sh",
+      "trial_driver_mode": "order-a",
+      "trial_notes": "First fresh server.",
+      "trial_runner": "runner_trial.sh"
+    },
+    "4k128-order-check-b": {
+      "run_id": "ours-2048.WLSDRiXI",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "order-check-source",
+      "core_snapshot": "order-check-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-order-check",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "stable-order-dense",
+      "trial_driver": "run-order.sh",
+      "trial_driver_mode": "order-b",
+      "trial_notes": "Independent process, identical measurement configuration to A.",
+      "trial_runner": "runner_trial.sh"
+    },
+    "4k128-order-check-conv-off": {
+      "run_id": "ours-2048.46oOw4NR",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "order-check-source",
+      "core_snapshot": "order-check-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "0",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-order-check",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "stable-order-dense",
+      "trial_driver": "run-conv-control.sh",
+      "trial_driver_mode": "conv-off",
+      "trial_notes": "GDN convolution port disabled.",
+      "trial_runner": "runner_trial.sh"
+    },
+    "4k128-order-check-ple-compute-off": {
+      "run_id": "ours-2048.JPyFDIBD",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "order-check-source",
+      "core_snapshot": "order-check-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "0",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-order-check",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "stable-order-dense",
+      "trial_driver": "run-isolate.sh",
+      "trial_driver_mode": "ple-compute-off",
+      "trial_notes": "Fused PLE compute disabled; UVA lookup retained.",
+      "trial_runner": "runner_trial.sh"
+    },
+    "4k128-order-check-ple-lookup-off": {
+      "run_id": "ours-2048.bf98dthF",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "order-check-source",
+      "core_snapshot": "order-check-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "0",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-order-check",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "stable-order-dense",
+      "trial_driver": "run-isolate.sh",
+      "trial_driver_mode": "ple-lookup-off",
+      "trial_notes": "PLE UVA lookup disabled; fused compute retained.",
+      "trial_runner": "runner_trial.sh"
+    },
+    "4k128-order-check-bf16-kv": {
+      "run_id": "ours-2048.27f1G4HL",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "order-check-source",
+      "core_snapshot": "order-check-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "0",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-order-check",
+      "kv_cache_dtype_flag": "bfloat16",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "mirrored-bf16-kv",
+      "trial_driver": "run-isolate2.sh",
+      "trial_driver_mode": "bf16-kv",
+      "trial_notes": "Both BF16 KV and mirrored cache selected; the residency/raw-uint8 guard for the staged dense/flat reader is false. Not an isolated one-flag KV precision test.",
+      "trial_runner": "runner_bf16kv.sh"
+    },
+    "4k128-order-check-marlin-off": {
+      "run_id": "ours-2048.FoXS7BHG",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "order-check-source",
+      "core_snapshot": "order-check-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-order-check",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "stable-order-dense",
+      "trial_driver": "run-isolate3.sh",
+      "trial_driver_mode": "marlin-off",
+      "trial_notes": "Routed NVFP4 Marlin disabled.",
+      "trial_runner": "runner_trial.sh"
+    },
+    "4k128-order-check-hc-off": {
+      "run_id": "ours-2048.6f7ucBGQ",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "order-check-source",
+      "core_snapshot": "order-check-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "0",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-order-check",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "stable-order-dense",
+      "trial_driver": "run-isolate4.sh",
+      "trial_driver_mode": "hc-off",
+      "trial_notes": "Reference hyper-connection prefill disabled.",
+      "trial_runner": "runner_trial.sh",
+      "driver_round": "order-check-two-more-controls"
+    },
+    "4k128-order-check-route-off": {
+      "run_id": "ours-2048.00Cd1F12",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "order-check-source",
+      "core_snapshot": "order-check-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "0",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "0",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": false,
+      "dataset": "follow-up-order-check",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "stable-order-dense",
+      "trial_driver": "run-isolate4.sh",
+      "trial_driver_mode": "route-off",
+      "trial_notes": "Reference FP16 router prefill disabled.",
+      "trial_runner": "runner_trial.sh",
+      "driver_round": "order-check-two-more-controls"
+    }
+  },
+  "4k1_trace_runs": {
+    "ours-4096": {
+      "run_id": "ours-4096.4AmHCdoQ",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "bfloat16",
+      "dtype_flag": null,
+      "source_snapshot": "frozen-base",
+      "core_snapshot": "frozen-relic-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "0"
+      },
+      "trace": true,
+      "dataset": "initial",
+      "observed_worker_span_tokens": [
+        4096
+      ]
+    },
+    "ours-2048": {
+      "run_id": "ours-2048.bowiA7bh",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "bfloat16",
+      "dtype_flag": null,
+      "source_snapshot": "frozen-base",
+      "core_snapshot": "frozen-relic-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "0"
+      },
+      "trace": true,
+      "dataset": "initial",
+      "observed_worker_span_tokens": [
+        2048,
+        2048
+      ]
+    },
+    "ours-paged-4096": {
+      "run_id": "ours-4096.Dps0KmJM",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "bfloat16",
+      "dtype_flag": null,
+      "source_snapshot": "paged-variant",
+      "core_snapshot": "paged-relic-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1"
+      },
+      "trace": true,
+      "dataset": "initial",
+      "observed_worker_span_tokens": [
+        4096
+      ]
+    },
+    "reference-2048": {
+      "run_id": "reference-2048.3kVfCgGJ",
+      "engine": "vllm-2080ti",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "variant": "dflash2-7",
+      "trace": true,
+      "dataset": "initial",
+      "observed_worker_span_tokens": [
+        2048,
+        256,
+        1792,
+        0,
+        0
+      ]
+    },
+    "ours-full-4096": {
+      "run_id": "ours-4096.kwDSMOoL",
+      "engine": "relicllm",
+      "prefill_cap": 4096,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "replica-variant",
+      "core_snapshot": "replica-native-relic-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_KV_FP8": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1"
+      },
+      "trace": true,
+      "dataset": "follow-up",
+      "observed_worker_span_tokens": [
+        4096
+      ]
+    },
+    "ours-matched-2048": {
+      "run_id": "ours-2048.Yn0jps8J",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "replay-fixture",
+      "core_snapshot": "replica-native-relic-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_KV_FP8": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1"
+      },
+      "trace": true,
+      "dataset": "follow-up",
+      "replay_positive_span_tokens": [
+        2048,
+        256,
+        1792
+      ],
+      "observed_worker_span_tokens": [
+        2048,
+        256,
+        1792
+      ]
+    },
+    "ref-ar": {
+      "run_id": "reference-2048.86oLHVtg",
+      "engine": "vllm-2080ti",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "variant": "ar",
+      "trace": true,
+      "dataset": "follow-up",
+      "observed_worker_span_tokens": [
+        2048,
+        64,
+        1984,
+        0,
+        0
+      ]
+    },
+    "ours-integrated-ar": {
+      "run_id": "ours-2048.1IxoIcTd",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "integrated-source",
+      "core_snapshot": "integrated-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1"
+      },
+      "trace": true,
+      "dataset": "follow-up-integrated",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "observed_worker_span_tokens": [
+        2048,
+        64,
+        1984
+      ]
+    },
+    "ours-resident-ar": {
+      "run_id": "ours-2048.q7NV8nQO",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "device-trial-source",
+      "core_snapshot": "device-trial-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1"
+      },
+      "trace": true,
+      "dataset": "follow-up-cache",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "observed_worker_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "metrics": "traces/ours-resident-ar-metrics.txt",
+      "dispatch_audit": "qsa-dispatch-audit.json"
+    },
+    "ours-ple-ar": {
+      "run_id": "ours-2048.HlZ8dKqD",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "ple-round-source",
+      "core_snapshot": "ple-round-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "0",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1"
+      },
+      "trace": true,
+      "dataset": "follow-up-ple",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "observed_worker_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "metrics": "traces/ours-ple-ar-metrics.txt",
+      "dispatch_audit": "qsa-dispatch-audit.json",
+      "prefill_width_mode": "ar-width",
+      "metrics_scope": "Server counters scraped after the two warmups and five untraced 4K/1 requests, before the separate trace capture.",
+      "ple_trace_audit": "ple-trace-audit.json",
+      "ple_trace_audit_reproducer": "compare_ple.py"
+    },
+    "ours-norm-conv-ar": {
+      "run_id": "ours-2048.XwOLrNzJ",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "norm-conv-source",
+      "core_snapshot": "norm-conv-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "0",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1"
+      },
+      "trace": true,
+      "dataset": "follow-up-norm-conv",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "observed_worker_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "metrics": "traces/ours-norm-conv-ar-metrics.txt",
+      "dispatch_audit": "qsa-dispatch-audit.json",
+      "prefill_width_mode": "ar-width",
+      "metrics_scope": "Server counters scraped after the two warmups and five untraced 4K/1 requests, before the separate trace capture.",
+      "norm_conv_kernel_audit": "norm-conv-kernel-audit.json"
+    },
+    "ours-resident-both-ar": {
+      "run_id": "ours-2048.dgprkzYM",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "resident-nanmut-source",
+      "core_snapshot": "resident-nanmut-fusion-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1"
+      },
+      "trace": true,
+      "dataset": "follow-up-resident",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "metrics": "traces/ours-resident-both-ar-metrics.txt",
+      "metrics_scope": "Server counters scraped after the two warmups and five untraced 4K/1 requests, before the separate trace capture.",
+      "observed_worker_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "dispatch_audit": "qsa-dispatch-audit.json",
+      "norm_conv_kernel_audit": "norm-conv-kernel-audit.json"
+    },
+    "ours-resident-nanoff-ar": {
+      "run_id": "ours-2048.fEvqNwr3",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "resident-nanmut-source",
+      "core_snapshot": "resident-nanmut-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1"
+      },
+      "trace": true,
+      "dataset": "follow-up-resident",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "metrics": "traces/ours-resident-nanoff-ar-metrics.txt",
+      "metrics_scope": "Server counters scraped after the two warmups and five untraced 4K/1 requests, before the separate trace capture.",
+      "observed_worker_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "dispatch_audit": "qsa-dispatch-audit.json",
+      "norm_conv_kernel_audit": "norm-conv-kernel-audit.json"
+    },
+    "ours-target3500-dense-ar": {
+      "run_id": "ours-2048.ZX4Zkekh",
+      "engine": "relicllm",
+      "prefill_cap": 2048,
+      "activation_dtype": "float16",
+      "dtype_flag": "half",
+      "source_snapshot": "target3500-src-dense",
+      "core_snapshot": "target3500-core",
+      "environment_overrides": {
+        "POCKETLLM_QWEN4_PROFILE": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_PREFILL": "1",
+        "POCKETLLM_QWEN4_NVFP4_MARLIN": "1",
+        "POCKETLLM_QWEN4_QSA_PAGED_INDEXER": "1",
+        "POCKETLLM_QWEN4_FLASHQLA_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_PREP_PREFILL": "1",
+        "POCKETLLM_QWEN4_HC_PREFILL": "1",
+        "POCKETLLM_QWEN4_ROUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_PACKED_PROJ": "1",
+        "POCKETLLM_QWEN4_KV_GPU_ONLY": "1",
+        "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH": "1",
+        "POCKETLLM_QWEN4_PLE_UVA_PREFILL": "1",
+        "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL": "1",
+        "POCKETLLM_QWEN4_GDN_CONV_PREFILL": "1",
+        "POCKETLLM_QWEN4_QSA_ROPE_PREFILL": "1",
+        "Q4_FLAT_PLAN": "{\"2048\": [2, 1], \"64\": [2, 1], \"1984\": [2, 1]}"
+      },
+      "trace": true,
+      "dataset": "follow-up-target3500",
+      "kv_cache_dtype_flag": "fp8",
+      "environment_unset": [
+        "POCKETLLM_QWEN4_KV_FP8",
+        "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE"
+      ],
+      "hc_route_min_prefill_rows": 64,
+      "prefill_width_mode": "ar-width",
+      "replay_positive_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "paged_prefill_min_rows": 64,
+      "reader_variant": "dense",
+      "trial_driver": "run_dense_trace.sh",
+      "trial_driver_mode": "dense-trace",
+      "trial_notes": "Dense QK and PV only for the two wide spans, sparse membership and FP16 probabilities; flat sparse on 64.",
+      "metrics": "traces/ours-target3500-dense-ar-metrics.txt",
+      "metrics_scope": "Server counters scraped after the two warmups and five untraced 4K/1 requests, before the separate trace capture.",
+      "observed_worker_span_tokens": [
+        2048,
+        64,
+        1984
+      ],
+      "dispatch_audit": "qsa-dispatch-audit.json",
+      "norm_conv_kernel_audit": "norm-conv-kernel-audit.json",
+      "dense_dispatch_audit": "target3500-dense-dispatch.json"
+    }
+  },
+  "controls": {
+    "full_output_repeats": {
+      "instrumented": false,
+      "seed": 327166,
+      "cohorts_per_server_process": 2,
+      "warmup_requests_per_cohort": 1,
+      "measured_requests_per_cohort": 3,
+      "completion_tokens": 128,
+      "audit": "controls/repeats-audit.json",
+      "reproducer": "audit_repeat_controls.py",
+      "relicllm_original": {
+        "run_id": "ours-4096.L8Xb7yow",
+        "comparison_arm": "4k128-base",
+        "files": [
+          "controls/baseline-1.json",
+          "controls/baseline-2.json"
+        ]
+      },
+      "vllm_ar": {
+        "run_id": "reference-2048.hFXOepmn",
+        "comparison_arm": "4k128-ar",
+        "files": [
+          "controls/ref-ar-1.json",
+          "controls/ref-ar-2.json"
+        ],
+        "fresh_cache_salt_per_request": true
+      }
+    },
+    "untimed_global_scores": {
+      "initial": {
+        "artifact": "controls/global-precision.json",
+        "timing_valid": false,
+        "seed": 327166,
+        "warmup_sent": false,
+        "runs": {
+          "baseline": {
+            "run_id": "baseline.b2BNDH1I",
+            "raw_sha256": "80d1a2af1ad5fe97599d5fdbe8667043f862f24b8a1e8f901dde2d76169baef7",
+            "completion_tokens": 8,
+            "value_kind": "raw_global_fp32_logit"
+          },
+          "combined-fp16": {
+            "run_id": "combined-fp16.h0eBFM0s",
+            "raw_sha256": "4ba4adbafb812f623d3eb3c9f980f0cd345d467c4833008766738c516dfa80d7",
+            "completion_tokens": 128,
+            "value_kind": "raw_global_fp32_logit"
+          },
+          "ref-ar": {
+            "run_id": "ref-ar.bPerNOGO",
+            "raw_sha256": "45ee5510da3b8c20e9186840e9be4d00bcf274c777341706b923283432218b31",
+            "completion_tokens": 8,
+            "value_kind": "vllm_logprob"
+          }
+        }
+      },
+      "warmed": {
+        "artifact": "controls/warmed-global-precision.json",
+        "timing_valid": false,
+        "seed": 327166,
+        "warmup_sent": true,
+        "runs": {
+          "baseline": {
+            "run_id": "baseline.JLdc52y8",
+            "raw_sha256": "6b88dc4b61587a80ac096f1716ba16b63cdf557798c46d46dd108d02dd246c0a",
+            "completion_tokens": 128,
+            "value_kind": "raw_global_fp32_logit"
+          },
+          "combined-fp16": {
+            "run_id": "combined-fp16.4jTrjvCw",
+            "raw_sha256": "eda93e48fe4796799dfb0ae3a67e5ec7154e2fb8324287ee66442a60cd4f0337",
+            "completion_tokens": 128,
+            "value_kind": "raw_global_fp32_logit"
+          },
+          "ref-ar": {
+            "run_id": "ref-ar.yft6ftsO",
+            "raw_sha256": "f2606c442acac3ce23bb01ab6b8dd6578e9b97db2f2cdd5cb2dcc2678212c006",
+            "completion_tokens": 128,
+            "value_kind": "vllm_logprob"
+          }
+        }
+      }
+    },
+    "ple_checkpoint_byte_check": {
+      "artifact": "controls/ple-checkpoint-bytes.json",
+      "reproducer_repo_path": "tests/probe_qwen4_ple_tp2.py",
+      "snapshot_root": "ple-validated.jkTsOSzb",
+      "checkpoint_revision": "7d83fac3c8f038eebf69d6373e332853fb5001a7",
+      "timing_valid": false,
+      "engine": "RelicLLM FP16 host lookup vs mapped lookup on two SM75 ranks",
+      "prompt_cohort": "Three saved 4K/128 input prompts at AR positive widths plus a 128-token EOS boundary case split 64+64; no generation.",
+      "counts_per_rank": {
+        "spans": 11,
+        "tokens": 12416,
+        "hash_ids": 198656,
+        "raw_bytes": 25427968,
+        "scaled_fp16_values": 25427968,
+        "logical_pinned_table_bytes": 10240229376
+      },
+      "owner_rows_by_rank": [
+        99332,
+        99324
+      ]
+    },
+    "target3500_same_operands": {
+      "run_id": "ours-2048.Y2O9Gmk9",
+      "timing_valid": false,
+      "comparison": "Second execution of the native prefill indexer and selected reader within the same QSA call. The selector inputs, Q, K, V, gate and options are unchanged; the reader consumes its own pass's selected IDs and counts. The live model returns the first output. No post-fork logits or sampled-token comparison.",
+      "base_configuration": "4k128-target3500-dense",
+      "source_snapshot": "target3500.82tr21iU/src-same-input",
+      "trial_driver_mode": "same-input",
+      "flag": "Q4_SAME_INPUT_CHECK",
+      "driver_file": "run_same_input.sh",
+      "collector_file": "attention_same_input.py",
+      "collector_lines_inclusive": [
+        1691,
+        1712
+      ],
+      "source_sha256": {
+        "attention_same_input.py": "cf65036260a657719bb95cf04e549b6f077690ffb3df4ac3856f4410cff816ca",
+        "run_same_input.sh": "4d58aa6de4305e9fccaad3f53050d6a6df75a7a9f6cc4ba49ebf6a8e21b39482"
+      },
+      "prefill_fixture": {
+        "prefill_cap": 2048,
+        "positive_span_tokens": [
+          2048,
+          64,
+          1984
+        ],
+        "schedule_source_sha256": "15571eb92a7aeeda251e7e1ac2a277fb3a47d236171cbc290cf67e5b7ffbed43",
+        "source_reference_trace": "ref-ar"
+      },
+      "request": {
+        "seed": 327166,
+        "warmups": 1,
+        "request_1_based_including_warmup": 4,
+        "timed_prompt_index_1_based_in_original_workload": 3,
+        "prompt_sha256": "2a46285bf460cf6b1c20e9c4f066e63d80f871b5ff540262506158702b6d5b27"
+      },
+      "rank_files": {
+        "0": "controls/target3500-same-input/rank-0.jsonl",
+        "1": "controls/target3500-same-input/rank-1.jsonl"
+      },
+      "jsonl_fields": [
+        "past",
+        "rows",
+        "different_order_rows",
+        "different_sorted_membership_rows",
+        "different_fp16_output_rows",
+        "different_output_same_membership_rows",
+        "different_count_rows"
+      ],
+      "unit": "Each JSONL row is one layer call on one rank, in execution order; each difference is the number of query rows affected, not differing ID slots or FP16 elements. Sorted membership compares entire sorted index rows including padding. Output compares the FP16 bits in the complete reader output for each query.",
+      "aggregate_by_rank_and_width": {
+        "0": {
+          "2048": {
+            "past": 0,
+            "layer_calls": 10,
+            "query_rows": 20480,
+            "different_order_rows": 0,
+            "different_sorted_membership_rows": 0,
+            "different_fp16_output_rows": 0,
+            "different_output_same_membership_rows": 0,
+            "different_count_rows": 0
+          },
+          "64": {
+            "past": 2048,
+            "layer_calls": 10,
+            "query_rows": 640,
+            "different_order_rows": 601,
+            "different_sorted_membership_rows": 0,
+            "different_fp16_output_rows": 601,
+            "different_output_same_membership_rows": 601,
+            "different_count_rows": 0
+          },
+          "1984": {
+            "past": 2112,
+            "layer_calls": 10,
+            "query_rows": 19840,
+            "different_order_rows": 19768,
+            "different_sorted_membership_rows": 1,
+            "different_fp16_output_rows": 4740,
+            "different_output_same_membership_rows": 4739,
+            "different_count_rows": 0
+          }
+        },
+        "1": {
+          "2048": {
+            "past": 0,
+            "layer_calls": 10,
+            "query_rows": 20480,
+            "different_order_rows": 0,
+            "different_sorted_membership_rows": 0,
+            "different_fp16_output_rows": 0,
+            "different_output_same_membership_rows": 0,
+            "different_count_rows": 0
+          },
+          "64": {
+            "past": 2048,
+            "layer_calls": 10,
+            "query_rows": 640,
+            "different_order_rows": 598,
+            "different_sorted_membership_rows": 0,
+            "different_fp16_output_rows": 598,
+            "different_output_same_membership_rows": 598,
+            "different_count_rows": 0
+          },
+          "1984": {
+            "past": 2112,
+            "layer_calls": 10,
+            "query_rows": 19840,
+            "different_order_rows": 19776,
+            "different_sorted_membership_rows": 0,
+            "different_fp16_output_rows": 4366,
+            "different_output_same_membership_rows": 4366,
+            "different_count_rows": 0
+          }
+        }
+      }
+    },
+    "prose_verification": {
+      "path": "../tp2-sm75-prose-verify/",
+      "timing_valid": false,
+      "prompts": {
+        "count": 3,
+        "chinese_novel": "1.53M characters",
+        "tokens": [
+          4096,
+          4093,
+          4095
+        ],
+        "tasks": [
+          "continue",
+          "summary",
+          "question"
+        ],
+        "temperature": 0,
+        "completion_tokens": 128,
+        "cached_tokens": 0
+      },
+      "baseline_wall_s": [
+        22.5,
+        21.61,
+        26.62
+      ],
+      "defect": {
+        "trigger_tokens": 4093,
+        "status": "HTTP 503, both TP ranks AssertionError",
+        "site": "relic_core/kernels/qsa_dense_reader_sm75.py:75",
+        "cause": "the dense reader accepts only rows 64/1984/2048; a prompt short of 4096 ends in 1983 or 1981 rows",
+        "classified_as": "defect found by the test, not a passed gate"
+      },
+      "fallback_wall_s": [
+        35.35,
+        34.04,
+        34.13
+      ],
+      "speed_this_run": 4315.99,
+      "archived_speed": [
+        4322.84,
+        4333.74
+      ],
+      "control_same_snapshot": 4126.17,
+      "non_reproducible": "A control of the same staged snapshot emitted a prompt-3 sequence the original never emitted; fresh runs span roughly 4,126-4,353 tok/s and disagree on prompts 1 and 3.",
+      "adds_table_row": false
+    }
+  },
+  "cache_qualification": {
+    "source": "Hardware/CPU qualification reported by the experiment operator; not rerun during evidence assembly.",
+    "cpu_runtime_options": {
+      "passed": 141
+    },
+    "cuda_runtime_options": {
+      "passed": 41,
+      "includes_real_device_cache": true
+    },
+    "relic_core_sm75": {
+      "passed": 31,
+      "skipped": 1,
+      "skipped_test": "test_native_persistent_topk_when_explicitly_registered",
+      "reason": "The out-of-domain caller-registered upstream top-k op is intentionally absent from this Torch build."
+    }
+  },
+  "ple_qualification": {
+    "source": "Tests and untimed probe run by the experiment operator, not repeated during evidence assembly.",
+    "snapshot_root": "ple-validated.jkTsOSzb",
+    "timed_snapshot_root": "ple-round.SdFuPp3Y",
+    "snapshot_delta": "Three input/edge guard adjustments; no change to the eligible positive-width path measured here. The initial test attempt on the pre-guard snapshot failed mocked guard checks, not numerical comparisons.",
+    "targeted_tests": {
+      "passed": 32,
+      "relic_core_passed": 20,
+      "actual_cuda_cases_in_relic_core": 11,
+      "mocked_runtime_wrapper_passed": 12
+    },
+    "separate_real_checkpoint_tp2": "controls/ple-checkpoint-bytes.json"
+  },
+  "norm_conv_qualification": {
+    "source": "Experiment-operator test results, not rerun during evidence assembly. The kernel and dispatch summaries are retained verbatim.",
+    "target_snapshot_root": "norm-conv.kzWsbToI",
+    "relic_core_targeted": {
+      "passed": 14,
+      "skipped": 3,
+      "actual_cuda_cases_passed": 9,
+      "skipped_cases": "CPU Triton interpreter variants intentionally not run in the CUDA target invocation.",
+      "exact_reference_case": "test_bitwise_against_pinned_triton_reference (validated the installed RoPE source SHA-256 before bit comparison)",
+      "log": "controls/norm-conv-kernel-validation.txt"
+    },
+    "runtime_targeted": {
+      "passed": 104,
+      "log": "controls/norm-conv-dispatch-validation.txt"
+    },
+    "local_broad": {
+      "passed": 177,
+      "skipped": 9,
+      "log": "Not retained in this bundle; reported by the experiment operator."
+    }
+  },
+  "files_sha256": {
+    "README.md": "154ed93d7fab6bb177e1ca65afbaee1c9bfdf312136cd518805dce19b0818364",
+    "audit_benches.py": "29d16e2e1443a8a90e92077200bf0a05526495286958c62fb9cf566139235171",
+    "audit_qwen4_nvfp4_checkpoint.py": "7b0d12dfe1e6cec93a21cf3814c384eab249ae73f0ac3a0a930dc3949af96abf",
+    "audit_repeat_controls.py": "c05a530c813986804f92909f813d2e2c52caaccdc61174a1fc08389c40a98e7e",
+    "benches/4k128-ar-split-hc-route.json": "b617af8d1bfd1993d1d71ba9e61e65ce8559d3e86617a057609293da024340d7",
+    "benches/4k128-ar-split.json": "a92707e907d5adf8643b266074d077facf63191b24d024d64ee57fbe3b302732",
+    "benches/4k128-ar.json": "29455220bbf0355b1b0a1bf69e3db02034663abaa1e8fab47a14a9511912ac9b",
+    "benches/4k128-base.json": "d10af6727d50926e9ec785236cafc7f3fbc7a3adec83041e581f333ed187e71d",
+    "benches/4k128-dflash.json": "5d71606303c33294770b9c371a7af7824b0f665f3ef99feec72f98cddcb9983a",
+    "benches/4k128-flashqla-isolated.json": "59d38025cb00b40b53ba8924955e19b8cfc6f7c7bf94ac3f24215af33cc02d7e",
+    "benches/4k128-full-bf16.json": "1397ae5ce79b62ea10d6c636aca9188758357c33ed7c9a6ff0f58b35b36f567e",
+    "benches/4k128-full-fp16.json": "370ea10807d633bcb5d01a9c29a8888670cd3be6eaf636fafd6eedb75cca7364",
+    "benches/4k128-hc-only.json": "decbd709983281787c98185e6936da0adb0fb0cc3c69a878e4bd4c37f7c2df6d",
+    "benches/4k128-hc-route.json": "caa81581751a6a710e25acf6d2488979df8029c9148820481854170f6f83cda0",
+    "benches/4k128-integrated-4096.json": "af47a6ebc58b6b667caa4717ee69db95d11c78cc2eb07afea93613e1809d04f3",
+    "benches/4k128-integrated-ar.json": "ffddf98ce2f8fa0903758d60cb9b5fa08c6a0bc821ced31bcf0081571768270a",
+    "benches/4k128-marlin.json": "1c78c625408530fb9c5b2db56dd414be87384050fbb429e86eb529d26a2ff7de",
+    "benches/4k128-matched.json": "8781ec42809b204be79443d16d276b04bd075d2cafe60950849da11c4c192c0e",
+    "benches/4k128-nanmut-mirror-ar.json": "0acbccf2da97e5a2cc7fe0a354dc3659e594bb748ae860b37b9fdc7c1d0dab40",
+    "benches/4k128-order-check-a.json": "15f2737735ae43db345f23037e70e53c2c6a8747ec814c11779e0a62360b17bb",
+    "benches/4k128-order-check-b.json": "3a09a690f0e6f0854db18384b0dc842f816c9302c300c4b92805f401d8d8d1f1",
+    "benches/4k128-order-check-bf16-kv.json": "51d6bb2c5e1e4e8100d069c310a05b1e2f90b1f3915d1baba79afbb3ae7bb21d",
+    "benches/4k128-order-check-conv-off.json": "96d2117e3010236495e62bbb0b023087583d96015cbb3edd0677c3832fb41b7e",
+    "benches/4k128-order-check-hc-off.json": "06f261a38138feeb14731456729f31e46688c7c806e88f3314d00b5aec25e2eb",
+    "benches/4k128-order-check-marlin-off.json": "994149e5c9dfa43fd511760e6be4e03bb431333496a447edd6cf0862bb667a23",
+    "benches/4k128-order-check-ple-compute-off.json": "2cb5f64a3832274cb80a2dd40814c7ae06bebab4b4b21e44823c0231d379e698",
+    "benches/4k128-order-check-ple-lookup-off.json": "c97965d61d8074b555a5c75c8ee5036e8b9f2ee21cecd74dd8c49dcd10c58a36",
+    "benches/4k128-order-check-route-off.json": "cc45f0e727db7c234cebcbaf5cc84ad3205ba2175b94d0d40cf172c0ab02f8ab",
+    "benches/4k128-paged.json": "ce938ecc7847ffada686306c19c0028bae43c3f68341203c0a65eeeb5ac8ec78",
+    "benches/4k128-ple-all-ar.json": "1031ce6d33fc014b313804c32c9b5563f882c95d7405659884f03677f9ad829d",
+    "benches/4k128-ple-all-dflash-widths.json": "b7b2c696b8406c8084d87ff26b54149a4848fd5e83da743a18b09e6c44bb7fab",
+    "benches/4k128-ple-all-single.json": "f24a613c11ed336f3b48460519f4ccc704ff9e305acb43f66bbe0eee1eda9681",
+    "benches/4k128-ple-gate-ar.json": "d93ff2c281e2222bb2e8325e3f9f346f275598a082e44facc52fbe42dc3adb22",
+    "benches/4k128-ple-gpu-ar.json": "9c4ed534259b611b710d4a13e2ced6b33adf0385a1b955052804a7fcb271d94e",
+    "benches/4k128-ple-lookup-ar.json": "68578dcfbe37569f2dc85f9324b114cdd097fec27279ba11590303d962bed346",
+    "benches/4k128-prep-4096.json": "b7f645b3696316696a1003af91823d2847a77deabff9d43d835b110685bbb8e2",
+    "benches/4k128-ref-both-ar.json": "15c35416dccbef13858afc2b367629670e54e55e652ebffbebb595889156b805",
+    "benches/4k128-ref-both-dflash-widths.json": "5325044d9335176327d037439577cabe679cf97e37ec8cca0357215cf24c28bb",
+    "benches/4k128-ref-both-single.json": "ab18faaa4a99f696900f42d0692e7e50ce72a8437f064ed3797195f98cfbaed1",
+    "benches/4k128-ref-conv-ar.json": "c533ddea56e6123cfb063bcf1e8997dea823eaef08b71daf35274dc9882ae770",
+    "benches/4k128-ref-rope-ar.json": "0246faec28b754809e9a4d45b6fef6991638ebde92dca63303d78c227f83e3bd",
+    "benches/4k128-reference-index-ar.json": "9023c2b3b47df415ce98a65e3c3739e20c7d9d414d2ae04089825c61e5e3e6c4",
+    "benches/4k128-resident-ar.json": "e95f0339cfa6a9c37cca4878270fa616b1587480cf61fcd48ac672e340e0042a",
+    "benches/4k128-resident-both-ar.json": "18d61b435c6ec8c4b59be7a817fb9b48d4ecce61f267a3dc1f525b66edf47339",
+    "benches/4k128-resident-both-dflash-widths.json": "541fb32a9e83ce0f4ab4a63c578d1b29294d1490a54c7a16aa7f7f627036e2ce",
+    "benches/4k128-resident-both-single.json": "689ed873c0d410d5b25847f5c68dafb06417ebe012ed918c6bdc2597ba9defc1",
+    "benches/4k128-resident-conv-ar.json": "e3c684732ff2e5984890f7ee82dec0037f780efc7ad9e50de489ca41b0ebd5fb",
+    "benches/4k128-resident-nanoff-ar.json": "ba1ac2da6d05e883d70eb5e0488fd6795257a7866472276278871cfee545da90",
+    "benches/4k128-resident-nanoff-single.json": "9680bfc65ea166a1997631e5c5c8080db66850400a89b05a885721d4eca4c099",
+    "benches/4k128-resident-reference-ar.json": "31c04906c78103b3c99b886131af8de12b190c27cefa2f23b6ecbeceaa04a31c",
+    "benches/4k128-resident-rope-ar.json": "4c0d09b46bde0688707ce9c2969561aafffe3836e5527d10fda430adae208c78",
+    "benches/4k128-resident-single.json": "00ed43eb1d602f304ad18ed1db5d1abb0925e64583840a0b1844fdae420232e0",
+    "benches/4k128-route-only.json": "f83d4171e4bc8c5fcce5de755aae5af241afb61410141a8c4f7dde24fe762175",
+    "benches/4k128-target3500-base.json": "e06310f2b163ddeb2c40a0a4f134cad7564a100963bf8fa27c8f3ca6b7de9096",
+    "benches/4k128-target3500-decoded.json": "d84b9c9499e0646b1434853857aaf367e552e3860b028ad47c630af2218c53ab",
+    "benches/4k128-target3500-dense-bulk-selector.json": "7b3339830d267848b105e9069c0adf06cc6a421991754528c0345d9ebaab2e17",
+    "benches/4k128-target3500-dense-original-selector.json": "3c6e0959d868627777d9ea6efff11f4d3a016d34f3071abb32caac648f4c1642",
+    "benches/4k128-target3500-dense-repeat.json": "5de0d183803df056e3d6f4659f790be29006a5d8dfcc3ed8b79bf6c9442748d0",
+    "benches/4k128-target3500-dense.json": "119b38ea07b8644fa73b59e58cdfedf1f9306364ff5677fa79825b4001f60595",
+    "benches/4k128-target3500-flat.json": "aae43491daf333d46c14e47761ca36a8f82ea9311b7977c9e2df243c3c97214d",
+    "benches/4k128-target3500-padded.json": "83d4fd0ee6235dcc59fef617f46d295bea63a3286c2aac245263bc8f2c4de34f",
+    "checkpoint-audit-7d83fac3.json": "65e0b01cbac2814f66499298556d6384b8d828a7e90a9d0f11d37090006bdca8",
+    "compare_ple.py": "9f12187803f972d30c41057200dd9a0c68aedffbd72c6587255fca5bde7315c7",
+    "controls/baseline-1.json": "16178307b268416f45464a7f39a565d7bcead89fba94e5491118a7979e7009f6",
+    "controls/baseline-2.json": "feb8bf5d4e26a71fcc3158737f1837441b503a398f79a4eafc11c4ad3c2f4e57",
+    "controls/global-precision.json": "fa588fc8a789c17bb9bee661c062b0ff370cd398e230dfa4dc20607fa597b032",
+    "controls/norm-conv-dispatch-validation.txt": "55f40469843734d5fbcbcffd87ebfe420f36f9f5552ce9ee8c72a916d80920b6",
+    "controls/norm-conv-kernel-validation.txt": "7c207cd3d79ebd618162af460ba25506840f0c21f494a6f1fb4724c3b1cc2cd1",
+    "controls/order-check-packed-proj-refusal.txt": "f7597d9c6e325c8ad71cbc675b2776aa261de1e440aa03768eca8c9e565f407d",
+    "controls/ple-checkpoint-bytes.json": "f34729e0418db9842f26b7134a60988d3c2a0002b45810bf7e07547f7b1c3a92",
+    "controls/ref-ar-1.json": "1cd8a97b7e89459d926f6e3eff5ddb6d19664855c02319b10eeba595ce76f98a",
+    "controls/ref-ar-2.json": "22fff8c132abb8b9803b18ad8613e438f25b1b766584b34f08c8019c13155251",
+    "controls/repeats-audit.json": "6d9b7b00c0307f736c5a153b159f01e8fc6491a1bfb5ad2d32d276f8f8a4b23a",
+    "controls/target3500-dense-replay.json": "f9417c4e02442faf1956e12dfe68c987a57ec7f3a22687bbc6f3ba70be9ef85a",
+    "controls/target3500-flat-replay.json": "9bbfe78e915ad359011a4f5608a445c2e4990267c42beb6fefce2fe6181c3537",
+    "controls/target3500-same-input/rank-0.jsonl": "43f3463beecceb0c4b65c6c03f19ea51568d38a6d08177a2c871afb5ca6dcc1b",
+    "controls/target3500-same-input/rank-1.jsonl": "3449f81775f9fd012270be79c46b854e7b4f844aa2d864d5d62bdb2e81a41581",
+    "controls/target3500-sparse-replay.json": "3aac07c52edd4915148ad399feb950695664dd16adffd73750c199def22d3fd5",
+    "controls/warmed-global-precision.json": "eef168e5c059a9c5ae0c7adcb59a9930197099edca511250b10b1fbf5271ffb3",
+    "id-audit.json": "4b8f70409420e94eb1ca0e3cca0c602dfdd6f875b075d9eadef4ad708fef2432",
+    "linear-kernel-audit.json": "e7f976390609ee5ddfe0425d0396e4fbda0e18498506c21fa858804d1bc8477c",
+    "norm-conv-kernel-audit.json": "3b73948a006e18aa083d08c7bf635d92d91bdd0da0c9ec4fea708eadba8368a5",
+    "ple-trace-audit.json": "aaecd7a8680faab3f134f26e13f446838262cdf9693da6dbdb1421848d8df954",
+    "prefill_request.py": "8fe73179564d90cd03fb4857e67934bc636806163c3f1c39b57f7142f51b91a6",
+    "project_trace.py": "03686ce315b8d252166d60675a0d5e336ba4cca922ed607f2b51ce2e7c971b57",
+    "qsa-dispatch-audit.json": "09af8d6aad7538e47b18b08c90dbe756e03f632c04c06645af01b1fa0242d233",
+    "reference-scheduler-audit.json": "dcd857a451193b082aac1487cf6cd0f62e72dc2a3b5227d077efd9cc4be44595",
+    "sources/order-check/qsa_indexer_prefill.py": "598c8253001c02e69aea489e1c1981297d9906e35f60efc1d1e55cb0b8696c17",
+    "summarize_nsys.py": "7df29cb49d5f04b7c648b341a303b1cfe74aafb645745d0120cf0aed8ef8cd0d",
+    "target3500-dense-dispatch.json": "2b0df222ca894eb3afa4d73f08651f24e3bcfa335c28fdc9c66eccb7fa0bf539",
+    "traces/ours-2048.json": "4c4fe7ceec24dc3f89ba199389c001cd0661d7667ca17d0edadef4ea69e0f30b",
+    "traces/ours-4096.json": "acdf497ca421c15e0e8a290d5eb1289e6981d72ec6316b6afbf5966fcc581b4a",
+    "traces/ours-full-4096.json": "590f7efe6ee6359d251a4efd50ce8aeba1180804f9eb6842e87defa607c068e2",
+    "traces/ours-integrated-ar.json": "83a88ca0c8389a22694d9c5ec83b2c1b7c1472f6394f5c596bde0e90f1d139be",
+    "traces/ours-matched-2048.json": "352c798f14ef54156e523ae7286216604f9d0708f43d57e02585ec6f24b2e4e1",
+    "traces/ours-norm-conv-ar-metrics.txt": "fa9187ef1a5d30796453ff52c3f731b56046a37e77bcf05c60c85c9991e1917e",
+    "traces/ours-norm-conv-ar.json": "5cd16b91f8ec2ff2cab2c02053c744d951a30caf0440b1d8725413a16f058ecd",
+    "traces/ours-paged-4096.json": "54d12dad77587120c4190b0223057a63f1887ba3c106c99526af64a31b26ee1f",
+    "traces/ours-ple-ar-metrics.txt": "e6713d574ec150730fe2c6a25beaa38684a9e0586e5b37f8d9ccf5c4e95a4072",
+    "traces/ours-ple-ar.json": "afe8b501cfeb40d6aee7f6b11219105134dedd28ece99ee0298677e6fbcd1fe7",
+    "traces/ours-resident-ar-metrics.txt": "2d2839946908c304af2e3acae2bc51daf14c0df41c476a8de2c53c6aa3b6040d",
+    "traces/ours-resident-ar.json": "76523f87bcbe428e8a90a878fa9a6c57e77e5e6b2c03817c4eb05cc356dfe67b",
+    "traces/ours-resident-both-ar-metrics.txt": "c0eb305c9587bf7a8a1341ec25924f936373c49e522c81fa3e4b313aed9a080f",
+    "traces/ours-resident-both-ar.json": "27c9c119c8454b8f32b5ca46d5e6f34a1743b63be6c15976721cc378a93c29f1",
+    "traces/ours-resident-nanoff-ar-metrics.txt": "f70445e9e47cbff3e244bfd6f9f6a7a749e03d1a14b74c9c71606752aa035289",
+    "traces/ours-resident-nanoff-ar.json": "9bbb703cffff5417fc867fd8a02361470d5a303fb4b5c8060971b500d68a9209",
+    "traces/ours-target3500-dense-ar-metrics.txt": "4c5aa6ec00576e545d621083dcae5ca18b9ad50c2bcf9cce190bb3779c6f2cdd",
+    "traces/ours-target3500-dense-ar.json": "4a6a019ecef8e22d6f6f5f0373955d4084e0c8af71372cf3c1295a6865d9432d",
+    "traces/ref-ar.json": "f7dd1ec6bfa7d739287084e15b295772edc2abfb54e82007aef9e8f3564f2e9a",
+    "traces/reference-2048.json": "ac3286972e93220f8e093cc69407dbd6bc52dd9657c99fbd3c105eb89cc81e83"
+  }
+}

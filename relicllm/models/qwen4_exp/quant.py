@@ -1,16 +1,12 @@
-"""FP8 block-scaled weight handling for Qwen4-Exp.
+"""FP8 block-scaled weight handling for the Qwen4 text runtime.
 
-The Flash-Next FP8 checkpoint stores routed experts as `float8_e4m3fn` codes plus
-a BF16 scale per 128x128 tile, and the PLE n-gram table as codes plus one scalar
-scale.  Both are *multipliers*: ``value = code * scale``.  `torch._scaled_mm` is
-unavailable on SM75, so the only route is to dequantize into a tensor-core dtype
-and run an ordinary GEMM.
+Routed experts store E4M3 codes with one scale per 128x128 tile; the PLE table
+uses one shared scalar. Both are multipliers: ``value = code * scale``. On SM75
+these reference paths dequantize into the compute dtype for an ordinary GEMM.
 
-Dequantization multiplies in the destination dtype rather than in float32.  For
-float16 that is exact — every `e4m3` code is representable in float16, and a
-BF16 scale has fewer mantissa bits than float16 — while avoiding a 4x-wide
-intermediate.  For bfloat16 the product rounds to 8 mantissa bits, which is the
-same rounding a native BF16 runtime would apply.
+Preserve the historical destination-dtype multiply for 16-bit scales. The
+formal Qwen4-35B-A3B FP8 experts instead store FP32 scales: multiply at that
+precision and round the weight once, not the scale first.
 """
 
 from __future__ import annotations
@@ -94,32 +90,24 @@ def dequantize_block_fp8(
             f"scale of shape {tuple(scale.shape)} does not hold one grid per element of the "
             f"leading shape {tuple(lead)}"
         )
-    values = code.to(dtype)
-    grid = scale.to(dtype)
+    # FP32 scale bits have to participate in the multiply before rounding the
+    # output. The historical BF16 scale path retains its dtype and footprint.
+    multiply_dtype = torch.promote_types(dtype, torch.float32) if scale.dtype is torch.float32 else dtype
+    values = code.to(multiply_dtype)
+    grid = scale.to(multiply_dtype).reshape(*lead, tiles[0], 1, tiles[1], 1)
     if rows % block_rows == 0 and cols % block_cols == 0:
         # Every tile is whole, so the scale broadcasts over a reshape without
         # materializing a full-size scale tensor.
         tiled = values.reshape(*lead, tiles[0], block_rows, tiles[1], block_cols)
-        return (tiled * grid.reshape(*lead, tiles[0], 1, tiles[1], 1)).reshape(*lead, rows, cols)
-    # Ragged tail: expand and crop.  Not hit by this checkpoint (640, 1280 and
-    # 2560 all divide by 128) but kept so the helper is not silently wrong.  Both halves are
-    # padded out to whole tiles by a broadcast rather than by repeat: values can wrap over the
-    # tile axis (`[t0*b0, ...]` is contiguous as `[t0, b0, ...]`), but a grid cannot -- its
-    # `b0` axis is not in memory -- so the grid is the one that gets materialized.
+        return (tiled * grid).reshape(*lead, rows, cols).to(dtype)
+    # A ragged tail needs padding and cropping. This is not hit by the official
+    # expert shapes but is also used by callers with partial tiles.
     padded = (tiles[0] * block_rows, tiles[1] * block_cols)
-    if (rows, cols) == padded:
-        expanded = values
-    else:
-        expanded = code.new_zeros(*lead, *padded).to(dtype)
-        expanded[..., :rows, :cols] = values
-    # A scale covers a tile, so along the tile axis it repeats -- a plain `expand`.
-    grid = (
-        grid.unsqueeze(-1)
-        .unsqueeze(-3)
-        .expand(*lead, tiles[0], block_rows, tiles[1], block_cols)
-        .reshape(*lead, padded[0], padded[1])
-    )
-    return (expanded * grid)[..., :rows, :cols]
+    expanded = values.new_zeros((*lead, *padded))
+    expanded[..., :rows, :cols] = values
+    # Broadcast the grid only along the two tile axes; do not repeat its storage.
+    tiled = expanded.reshape(*lead, tiles[0], block_rows, tiles[1], block_cols)
+    return (tiled * grid).reshape(*lead, *padded)[..., :rows, :cols].to(dtype)
 
 
 def fp8_scalar_dequantize(
@@ -128,6 +116,11 @@ def fp8_scalar_dequantize(
     dtype: torch.dtype,
 ) -> torch.Tensor:
     """Dequantize an FP8 tensor that shares one scale (the PLE n-gram table)."""
+    if isinstance(scale, torch.Tensor) and scale.dtype is torch.float32:
+        # A converted Engram can keep an FP32 scalar, even though the official
+        # FP8 checkpoint uses BF16. Do not round the converted scalar first.
+        multiply_dtype = torch.promote_types(dtype, torch.float32)
+        return (code.to(multiply_dtype) * scale).to(dtype)
     factor = scale.to(dtype) if isinstance(scale, torch.Tensor) else scale
     return code.to(dtype) * factor
 

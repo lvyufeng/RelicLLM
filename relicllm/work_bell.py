@@ -1,4 +1,4 @@
-"""The idle wait for a sharded V4.1 rank, moved off the device.
+"""Local sharded worker idle wait, outside the device and control collectives.
 
 A worker rank's loop is a blocking read of rank 0's next message, and that read used to *be* the
 collective: ``dist.broadcast_object_list`` parks a non-root rank inside a device-side NCCL poll
@@ -48,7 +48,7 @@ _BACKLOG = 8
 _MAX_PATH = 100
 
 
-def bell_path(master_port: str | int, rank: int) -> str:
+def bell_path(master_port: str | int, rank: int, *, runtime: str = "v41") -> str:
     """Where ``rank``'s doorbell lives, derived from the group rather than from a handshake.
 
     The port is the group's rendezvous port: every rank of one process group has it, no two groups
@@ -56,11 +56,11 @@ def bell_path(master_port: str | int, rank: int) -> str:
     message and cannot arrive late.
     """
     path = os.path.join(
-        tempfile.gettempdir(), f"relicllm-v41-bell-{master_port}-r{int(rank)}.sock"
+        tempfile.gettempdir(), f"relicllm-{runtime}-bell-{master_port}-r{int(rank)}.sock"
     )
     if len(path) > _MAX_PATH:
         raise ConfigurationError(
-            f"the v41 idle doorbell's socket path is {len(path)} bytes, over the {_MAX_PATH} a "
+            f"the idle doorbell's socket path is {len(path)} bytes, over the {_MAX_PATH} a "
             f"unix socket allows: {path!r}. Point TMPDIR at a shorter directory, or at one whose "
             "path every rank resolves the same way."
         )
@@ -92,7 +92,7 @@ class WorkerBell:
         except OSError as exc:
             listener.close()
             raise ConfigurationError(
-                f"could not open the v41 idle doorbell at {self._path!r}: {exc}. A sharded rank "
+                f"could not open the idle doorbell at {self._path!r}: {exc}. A sharded rank "
                 "waits on this socket instead of inside a collective, so there is no version of "
                 "this launch without it; TMPDIR is where it is looked for."
             ) from exc
@@ -105,27 +105,27 @@ class WorkerBell:
             listener = self._listener
             if listener is None:
                 raise ConfigurationError(
-                    f"the v41 idle doorbell at {self._path!r} was never opened on this rank"
+                    f"the idle doorbell at {self._path!r} was never opened on this rank"
                 )
             try:
                 connection, _ = listener.accept()
             except OSError as exc:
                 raise TensorParallelSupervisorError(
-                    f"the v41 idle doorbell at {self._path!r} could not accept rank 0: {exc}"
+                    f"the idle doorbell at {self._path!r} could not accept rank 0: {exc}"
                 ) from exc
             self._connection = connection
         try:
             ring = connection.recv(len(_RING))
         except OSError as exc:
             raise TensorParallelSupervisorError(
-                f"the v41 idle doorbell at {self._path!r} broke while this rank was waiting: {exc}"
+                f"the idle doorbell at {self._path!r} broke while this rank was waiting: {exc}"
             ) from exc
         if ring != _RING:
             # EOF. Rank 0 closes the socket instead of ringing it when it goes away without a
             # shutdown broadcast, and a worker that read that as a ring would enter a collective
             # with no peer in it.
             raise TensorParallelSupervisorError(
-                "rank 0 closed the v41 idle doorbell without sending a shutdown; there is no rank "
+                "rank 0 closed the idle doorbell without sending a shutdown; there is no rank "
                 "left to serve a request from"
             )
 
@@ -167,7 +167,7 @@ class BellRinger:
                 connection.sendall(_RING)
             except OSError as exc:
                 raise TensorParallelSupervisorError(
-                    f"rank 0 could not ring the v41 idle doorbell at {path!r}: {exc}"
+                    f"rank 0 could not ring the idle doorbell at {path!r}: {exc}"
                 ) from exc
 
     def _connect(self, path: str) -> socket.socket:
@@ -177,7 +177,7 @@ class BellRinger:
         except OSError as exc:
             connection.close()
             raise TensorParallelSupervisorError(
-                f"rank 0 could not reach the v41 idle doorbell at {path!r}: {exc}. Every rank "
+                f"rank 0 could not reach the idle doorbell at {path!r}: {exc}. Every rank "
                 "binds its end while it loads, before the barrier that ends the load, and this "
                 "rank rings only after that barrier; a missing socket means a rank did not get "
                 "there, so the ranks this process group is waiting for are not all alive."

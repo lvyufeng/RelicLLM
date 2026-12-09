@@ -1,0 +1,46 @@
+Rejected configuration record: packed QSA projection off, fused QSA norm/RoPE on.
+
+This is a startup refusal, not a timing measurement. The run set
+POCKETLLM_QWEN4_QSA_PACKED_PROJ=0 together with
+POCKETLLM_QWEN4_QSA_ROPE_PREFILL=1, so the layer guard refused to build and neither
+rank served a request. No benchmark file exists for this configuration. It is kept
+because it bounds what the ablation table can test: the fused prefill
+RMSNorm-and-text-RoPE operator is reachable only on the packed-projection layout, so
+"RoPE off" cannot be measured against a packed-projection-off baseline.
+
+Host- and path-identifying text is reduced to placeholders; the guard, the message and
+the process roles are unchanged.
+
+[tp rank 0] [qwen4exp] rank N: device-to-CPU binding reported
+[tp rank 1] [qwen4exp] rank N: device-to-CPU binding reported
+[tp rank 0] [qwen4exp] rank 0: thread pools capped
+[tp rank 1] [qwen4exp] rank 1: thread pools capped
+[tp rank 0] [rank0]: Traceback (most recent call last):
+[tp rank 0] [rank0]:   File "<frozen runpy>", line 198, in _run_module_as_main
+[tp rank 0] [rank0]:   File "<frozen runpy>", line 88, in _run_code
+[tp rank 0] [rank0]:   File "<staged-source>/relicllm/__main__.py", line 3, in <module>
+[tp rank 0] [rank0]:     raise SystemExit(main())
+[tp rank 0] [rank0]:                      ^^^^^^
+[tp rank 0] [rank0]:   File "<staged-source>/relicllm/cli/__init__.py", line 376, in main
+[tp rank 0] [rank0]:     backend.prepare()
+[tp rank 0] [rank0]:   File "<staged-source>/relicllm/backends/base.py", line 405, in prepare
+[tp rank 0] [rank0]:     self._ensure_loaded()
+[tp rank 0] [rank0]:   File "<staged-source>/relicllm/backends/qwen4_exp_backend.py", line 596, in _ensure_loaded
+[tp rank 0] [rank0]:     self._load()
+[tp rank 0] [rank0]:   File "<staged-source>/relicllm/backends/qwen4_exp_backend.py", line 631, in _load
+[tp rank 0] [rank0]:     self._model, self._config = load_model(
+[tp rank 0] [rank0]:                                 ^^^^^^^^^^^
+[tp rank 0] [rank0]:   File "<staged-source>/relicllm/models/qwen4_exp/runtime.py", line 947, in load_model
+[tp rank 0] [rank0]:     model = build_heterogeneous(
+[tp rank 0] [rank0]:             ^^^^^^^^^^^^^^^^^^^^
+[tp rank 0] [rank0]:   File "<staged-source>/relicllm/models/qwen4_exp/builder.py", line 782, in build_heterogeneous
+[tp rank 0] [rank0]:     Qwen4ExpDecoderLayer(
+[tp rank 0] [rank0]:   File "<staged-source>/relicllm/models/qwen4_exp/model.py", line 404, in __init__
+[tp rank 0] [rank0]:     self.attn = QSAAttention(
+[tp rank 0] [rank0]:                 ^^^^^^^^^^^^^
+[tp rank 0] [rank0]:   File "<staged-source>/relicllm/models/qwen4_exp/attention.py", line 1603, in __init__
+[tp rank 0] [rank0]:     raise ValueError("Qwen4 QSA RoPE prefill requires the FP16 SM75 packed QSA projection")
+[tp rank 0] [rank0]: ValueError: Qwen4 QSA RoPE prefill requires the FP16 SM75 packed QSA projection
+
+Both TP ranks refused at the same construction site. The rank-1 traceback repeats the
+same frames with the same terminal ValueError, and the launcher then exited nonzero.

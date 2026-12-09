@@ -21,6 +21,7 @@ from relicllm.api import (
 from . import capabilities, cli_surface
 from .capabilities import runtime_capabilities
 from .mimo_backend import MimoBackend
+from .qwen4_exp_backend import DEFAULT_MAX_SEQ_LEN as QWEN4_DEFAULT_CONTEXT
 from .qwen4_exp_backend import Qwen4ExpBackend
 from .torch_backend import TorchBackend
 from .v41_backend import V41Backend
@@ -64,8 +65,7 @@ def _refuse_a_capability_the_runtime_lacks(name: str, args: EngineArgs) -> None:
     raise UnsupportedFeatureError(
         f"backend={name!r} declares supports_batch=False: it runs one request at a time, so "
         f"{' and '.join(asked)} asks for concurrency it cannot deliver. Drop "
-        f"{'that' if len(asked) == 1 else 'those'}; no runtime here serves more than one request "
-        f"at a time"
+        f"{'that' if len(asked) == 1 else 'those'} or choose a checkpoint and backend that support it"
     )
 
 
@@ -413,11 +413,12 @@ def _worker_env(args: EngineArgs, worker: str) -> dict[str, str]:
     ``POCKETLLM_WORKER_BACKEND`` is what tells the one child program which runtime it is; it comes
     from the registry key rather than from ``args.backend``, which may have been ``auto``.
     """
+    max_model_len = args.max_model_len or (QWEN4_DEFAULT_CONTEXT if worker == "qwen4_exp" else 8192)
     return {
         "POCKETLLM_WORKER_BACKEND": worker,
         "POCKETLLM_CHECKPOINT": args.checkpoint_dir,
         "POCKETLLM_TP_SIZE": str(args.tensor_parallel_size),
-        "POCKETLLM_MAX_MODEL_LEN": str(args.max_model_len or 8192),
+        "POCKETLLM_MAX_MODEL_LEN": str(max_model_len),
         "POCKETLLM_KV_CACHE_DTYPE": str(args.kv_cache_dtype or "auto"),
         "POCKETLLM_BACKEND_OPTIONS": json.dumps(args.backend_options),
         "POCKETLLM_RESOLVED_OPTIONS": json.dumps(args.resolved_options),

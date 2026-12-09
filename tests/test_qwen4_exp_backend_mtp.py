@@ -150,6 +150,7 @@ def test_mtp_launch_enters_the_captured_loop_with_its_depth_and_cancellation(mon
 
 
 def test_mtp_enabled_loads_the_head(monkeypatch, tmp_path):
+    (tmp_path / "config.json").write_text('{"model_type":"qwen4_exp"}', encoding="utf-8")
     monkeypatch.setenv(qwen4_exp_backend._STRICT_VERIFY_ENV, "1")
     _patch_group(monkeypatch)
     seen = {}
@@ -169,6 +170,7 @@ def test_mtp_enabled_loads_the_head(monkeypatch, tmp_path):
 
 
 def test_plain_launch_does_not_load_the_head(monkeypatch, tmp_path):
+    (tmp_path / "config.json").write_text('{"model_type":"qwen4_exp"}', encoding="utf-8")
     _patch_group(monkeypatch, device="cpu")
     seen = {}
     monkeypatch.setattr(
@@ -233,12 +235,9 @@ def test_placement_requirements_are_refused(monkeypatch, world, device, pp, patt
 
 def test_batch_width_above_one_is_refused(monkeypatch):
     monkeypatch.setenv(qwen4_exp_backend._STRICT_VERIFY_ENV, "1")
-    backend, _calls = _install(monkeypatch, args=_args(model="/checkpoint",
-                                                       speculative_method="mtp",
-                                                       speculative_tokens=3,
-                                                       max_batch_size=2))
     with pytest.raises(UnsupportedFeatureError, match="one mutable cache"):
-        backend._ensure_loaded()
+        _install(monkeypatch, args=_args(model="/checkpoint", speculative_method="mtp",
+                                        speculative_tokens=3, max_batch_size=2))
 
 
 def test_a_model_without_its_head_is_refused(monkeypatch):

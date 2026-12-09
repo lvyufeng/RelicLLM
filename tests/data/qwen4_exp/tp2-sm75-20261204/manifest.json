@@ -1,0 +1,109 @@
+{
+  "schema": "qwen4-tp2-validation-evidence-v1",
+  "date_utc": "2026-12-04",
+  "source": {
+    "base_git_commit": "4eba1811479c4b76bf4a50af671a619c3bd90b1e",
+    "patch_state": "uncommitted Qwen4-35B-A3B TP2 iteration implementation",
+    "runtime_tree_sha256": "aa0445d2e6545a776e6b1f53c466bfeaff8ff6400971c5b2266b674f3febd3b8",
+    "runtime_tree_digest_basis": "sorted path-relative relicllm/**/*.py entries, each as sha256, two spaces, path, newline"
+  },
+  "weights": {
+    "repo": "RadixArk/Qwen4-35B-A3B-NVFP4",
+    "revision": "7d83fac3c8f038eebf69d6373e332853fb5001a7"
+  },
+  "tokenizer": {
+    "repo": "Qwen/Qwen4-35B-A3B",
+    "revision": "c06f0c19d9411aba77f8d5948f69ae825c7161cb"
+  },
+  "relic_core_commit": "a955e76c62a6236779a7b4c46e3244f55f8b02df",
+  "hardware": {
+    "gpus": [
+      "RTX 2080 Ti 22 GiB",
+      "RTX 2080 Ti 22 GiB"
+    ],
+    "physical_gpu_indices": [
+      2,
+      3
+    ],
+    "gpu_pci": [
+      "82:00.0",
+      "83:00.0"
+    ],
+    "gpu_link": "NV2",
+    "gpu_numa_node": 1,
+    "cpu": "2x Intel Xeon E5-2696 v4",
+    "host_ram": "1 TiB"
+  },
+  "software": {
+    "driver": "580.178.04",
+    "torch": "2.9.1+cu128",
+    "transformers": "4.57.1",
+    "nccl": "2.27.5+cuda12.9",
+    "extension_build_toolkit": "12.4",
+    "extension_gpu_arch": "7.5"
+  },
+  "launch": {
+    "python_argv": [
+      "-m",
+      "relicllm",
+      "serve",
+      "--model",
+      "$MODEL",
+      "--tokenizer-path",
+      "$TOKENIZER",
+      "--served-model-name",
+      "Qwen/Qwen4-35B-A3B",
+      "--backend",
+      "qwen4_exp",
+      "--device",
+      "cuda",
+      "--tensor-parallel-size",
+      "2",
+      "--tensor-parallel-master-addr",
+      "127.0.0.1",
+      "--max-batch-size",
+      "4",
+      "--enable-batching",
+      "--expert-nvfp4",
+      "--max-model-len",
+      "1048576",
+      "--prefill-chunk-tokens",
+      "1024",
+      "--no-enable-prefix-caching",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "49681",
+      "--tensor-parallel-startup-timeout",
+      "600"
+    ],
+    "env": {
+      "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+      "CUDA_VISIBLE_DEVICES": "2,3",
+      "POCKETLLM_QWEN4_PREFILL_KV_STAGE_MIB": "1024",
+      "POCKETLLM_QWEN4_NVFP4_EXACT_FAST": "1"
+    }
+  },
+  "sequence": [
+    "short-smoke.json",
+    "four-8K.json",
+    "four-64K.json"
+  ],
+  "fresh_server_runs": {
+    "four-256K.json": {
+      "launch_overrides": {"--port": "44735"},
+      "prefill_chunk_tokens_checked_offline": 1024,
+      "qualifier_started_utc": "2026-12-04T09:52:15Z",
+      "completed_utc": "2026-12-04T11:10:47Z",
+      "supervisor_exit_code": 0
+    }
+  },
+  "reports_sha256": {
+    "short-smoke.json": "9104c1b3e17d6ba55b21c361bb2e7f9e6c84921946404839eee290d7413b6772",
+    "four-8K.json": "b3ab2ef5e3615ad2eb06961a100be6fffb1141ded728c635da910ed5e4b402e2",
+    "four-64K.json": "d363c6b510bee2d83a199b7615552921d33cfea0e74930735ceff922e4df26e3",
+    "four-256K.json": "6158778465ec0ee45619abf99c8f1eccbdefbebc923c2ab9894f889de419af68",
+    "qsa-synthetic-four-lanes.jsonl": "c2a820129621f4b15e9e05effe462f39d5ad1d6325fba78a178676f68edd437c",
+    "qsa-synthetic-prefix-ab.jsonl": "0f5cdd528964248281652ff122430d4b87b462f97187965713914a11f30c7058"
+  }
+}

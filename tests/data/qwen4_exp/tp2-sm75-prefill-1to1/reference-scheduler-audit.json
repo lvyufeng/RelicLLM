@@ -1,0 +1,416 @@
+{
+  "schema": "qwen4-sm75-pinned-reference-width-audit-v1",
+  "reference": {
+    "image_tag": "vllm-2080ti:0.3.4-post1-vllm0.34.0",
+    "image_id": "sha256:70d49e19a084bf6c971dc4b43e92545914dc4abef9f935711044619fb2b4823d",
+    "manager_commit": "a7009b18fedbe0bbe69ff560c27bd4fd005cd066",
+    "upstream_commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
+  },
+  "installed_source": {
+    "scope": "Hash the installed bytes. Manager and upstream commits are version provenance, not vanilla-source identity.",
+    "scheduler_source_tar_sha256": "23cdf6899bcfbd21ba0ba89ed9021061bb1003a7bd87edda74a9329e7a2352e4",
+    "files": {
+      "v1/core/sched/scheduler.py": {
+        "sha256": "59f3df5a65cc6dc090009470e4fae8bc4e8cae3ccca022d291fa52bbfc3291db",
+        "line_ranges_inclusive": [
+          [
+            449,
+            451
+          ],
+          [
+            570,
+            686
+          ],
+          [
+            905,
+            909
+          ],
+          [
+            1433,
+            1440
+          ]
+        ]
+      },
+      "v1/kv_cache_interface.py": {
+        "sha256": "e79aa889ae2116c19bab13ee187f688edab4c768e3fe060cf8cf82fdcde6a270",
+        "line_ranges_inclusive": [
+          [
+            1208,
+            1225
+          ]
+        ]
+      },
+      "v1/core/kv_cache_utils.py": {
+        "sha256": "414f6ae895be5a35ca8f498483172dbf05e5783035b553ce2c1dff0175fae097",
+        "line_ranges_inclusive": [
+          [
+            856,
+            862
+          ]
+        ]
+      },
+      "model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py": {
+        "sha256": "fadc706b0108c092559edb04800326b31059da3f2ac9fe040c7203877f345b57",
+        "line_ranges_inclusive": [
+          [
+            1030,
+            1043
+          ],
+          [
+            1081,
+            1105
+          ]
+        ]
+      },
+      "v1/worker/gpu/model_runner.py": {
+        "sha256": "034329658c14aed5f7188b229b5a3fd378836421ca64218d32758b0ff3550472",
+        "line_ranges_inclusive": [
+          [
+            1839,
+            1862
+          ]
+        ]
+      }
+    }
+  },
+  "workload": {
+    "prompt_tokens": 4096,
+    "cached_tokens": 0,
+    "trace_prompt_sha256": "58cf49b49138d9a901f5af61e65f3b66fda0df4d14a94dfb82be232170f6c99c",
+    "token_budget": 2048
+  },
+  "zero_token_range_sql": "SELECT n.rowid AS nvtx_row, n.globalTid>>24 AS process_key, n.start AS start_ns, n.end AS end_ns,\n (SELECT count(*) FROM CUPTI_ACTIVITY_KIND_RUNTIME r\n  WHERE r.globalTid=n.globalTid AND r.start>=n.start AND r.end<=n.end) AS enclosed_cuda_apis\nFROM NVTX_EVENTS n LEFT JOIN StringIds s ON n.textId=s.id\nWHERE n.eventType IN (59,60) AND n.end>n.start AND coalesce(nullif(n.text,''),s.value)='q4:step:0'\nORDER BY 2,3;",
+  "cases": {
+    "autoregressive": {
+      "trace_run_id": "reference-2048.86oLHVtg",
+      "trace_projection": "traces/ref-ar.json",
+      "startup_log": {
+        "source_file": "pinned-scheduler.a28qexOz/trace-ar-server.log",
+        "sha256": "28c297da3f5a67af65dee64d157513b08e7bc8e4fabef72db1ac5b46dea5090f",
+        "non_default_args_log_line": 11,
+        "launch": {
+          "mamba_cache_mode": "align",
+          "max_num_batched_tokens": 2048,
+          "long_prefill_token_threshold": 2560,
+          "speculative_method": null,
+          "draft_tokens": 0,
+          "gdn_prefill_backend": "flashqla_legacy"
+        },
+        "attention_block_tokens": 2112,
+        "mamba_page_padding_pct": 0.76,
+        "kv_group_block_tokens": [
+          2112,
+          2112,
+          2112,
+          2112,
+          4,
+          2112
+        ],
+        "kv_block_lcm_tokens": 2112,
+        "startup_messages": [
+          {
+            "line": 63,
+            "logger": "qwen_gdn_linear_attn.py:397",
+            "text": "Using FlashQLA legacy SM75 GDN prefill kernel (requested=flashqla_legacy, head_k_dim=128).",
+            "tp_rank": 0
+          },
+          {
+            "line": 1013,
+            "logger": "interface.py:1133",
+            "text": "Setting attention block size to 2112 tokens to ensure that attention page size is >= mamba page size.",
+            "tp_rank": 1
+          },
+          {
+            "line": 1014,
+            "logger": "interface.py:1157",
+            "text": "Padding mamba page size by 0.76% to ensure that mamba page size and attention page size are exactly equal.",
+            "tp_rank": 1
+          },
+          {
+            "line": 1018,
+            "logger": "interface.py:1133",
+            "text": "Setting attention block size to 2112 tokens to ensure that attention page size is >= mamba page size.",
+            "tp_rank": 0
+          },
+          {
+            "line": 1019,
+            "logger": "interface.py:1157",
+            "text": "Padding mamba page size by 0.76% to ensure that mamba page size and attention page size are exactly equal.",
+            "tp_rank": 0
+          },
+          {
+            "line": 1033,
+            "logger": "kv_cache_utils.py:861",
+            "text": "kv cache group sizes (2112, 2112, 2112, 2112, 4, 2112)"
+          },
+          {
+            "line": 1034,
+            "logger": "kv_cache_utils.py:862",
+            "text": "kv lcm block sizes 2112"
+          }
+        ]
+      },
+      "observed_spans_per_rank": [
+        2048,
+        64,
+        1984,
+        0,
+        0
+      ],
+      "zero_token_ranges": [
+        {
+          "nvtx_row": 2634,
+          "start_ns": 2146001906,
+          "end_ns": 2146102667,
+          "enclosed_cuda_apis": 0,
+          "device_id": 0
+        },
+        {
+          "nvtx_row": 2636,
+          "start_ns": 2532083551,
+          "end_ns": 2532345876,
+          "enclosed_cuda_apis": 0,
+          "device_id": 0
+        },
+        {
+          "nvtx_row": 2633,
+          "start_ns": 2145710807,
+          "end_ns": 2145808238,
+          "enclosed_cuda_apis": 0,
+          "device_id": 1
+        },
+        {
+          "nvtx_row": 2635,
+          "start_ns": 2532080644,
+          "end_ns": 2532371919,
+          "enclosed_cuda_apis": 0,
+          "device_id": 1
+        }
+      ],
+      "bounded_helper_replay": {
+        "align_ordinary": [
+          2048,
+          64,
+          1984
+        ],
+        "align_with_eagle_block_drop": [
+          2048,
+          64,
+          1984
+        ],
+        "align_with_lookahead_proof_8": [
+          2048,
+          64,
+          1984
+        ],
+        "without_align": [
+          2048,
+          2048
+        ]
+      },
+      "untraced_4k128_startup_log": {
+        "source_file": "pinned-scheduler.a28qexOz/long-ar-server.log",
+        "sha256": "cee588a794b0daebeac97153fe67e31fa6c20cbd48daa57cae25369fc76204aa",
+        "non_default_args_log_line": 11,
+        "launch": {
+          "mamba_cache_mode": "align",
+          "max_num_batched_tokens": 2048,
+          "long_prefill_token_threshold": 2560,
+          "speculative_method": null,
+          "draft_tokens": 0,
+          "gdn_prefill_backend": "flashqla_legacy"
+        },
+        "attention_block_tokens": 2112,
+        "mamba_page_padding_pct": 0.76,
+        "kv_group_block_tokens": [
+          2112,
+          2112,
+          2112,
+          2112,
+          4,
+          2112
+        ],
+        "kv_block_lcm_tokens": 2112,
+        "startup_messages": [
+          {
+            "line": 63,
+            "logger": "qwen_gdn_linear_attn.py:397",
+            "text": "Using FlashQLA legacy SM75 GDN prefill kernel (requested=flashqla_legacy, head_k_dim=128).",
+            "tp_rank": 0
+          },
+          {
+            "line": 1013,
+            "logger": "interface.py:1133",
+            "text": "Setting attention block size to 2112 tokens to ensure that attention page size is >= mamba page size.",
+            "tp_rank": 1
+          },
+          {
+            "line": 1014,
+            "logger": "interface.py:1157",
+            "text": "Padding mamba page size by 0.76% to ensure that mamba page size and attention page size are exactly equal.",
+            "tp_rank": 1
+          },
+          {
+            "line": 1018,
+            "logger": "interface.py:1133",
+            "text": "Setting attention block size to 2112 tokens to ensure that attention page size is >= mamba page size.",
+            "tp_rank": 0
+          },
+          {
+            "line": 1019,
+            "logger": "interface.py:1157",
+            "text": "Padding mamba page size by 0.76% to ensure that mamba page size and attention page size are exactly equal.",
+            "tp_rank": 0
+          },
+          {
+            "line": 1033,
+            "logger": "kv_cache_utils.py:861",
+            "text": "kv cache group sizes (2112, 2112, 2112, 2112, 4, 2112)"
+          },
+          {
+            "line": 1034,
+            "logger": "kv_cache_utils.py:862",
+            "text": "kv lcm block sizes 2112"
+          }
+        ],
+        "run_id": "reference-2048.43U8kRdn"
+      }
+    },
+    "dflash2": {
+      "trace_run_id": "reference-2048.3kVfCgGJ",
+      "trace_projection": "traces/reference-2048.json",
+      "startup_log": {
+        "source_file": "data/reference-2048/server.log",
+        "sha256": "671a501c38721580b46b7656d3601b9d5d488dfbb1b6e776a4594def85a30250",
+        "non_default_args_log_line": 11,
+        "launch": {
+          "mamba_cache_mode": "align",
+          "max_num_batched_tokens": 2048,
+          "long_prefill_token_threshold": 2560,
+          "speculative_method": "dflash",
+          "draft_tokens": 7,
+          "gdn_prefill_backend": "flashqla_legacy"
+        },
+        "attention_block_tokens": 2304,
+        "mamba_page_padding_pct": 4.35,
+        "kv_group_block_tokens": [
+          2304,
+          2304,
+          2304,
+          2304,
+          12,
+          2304,
+          2304
+        ],
+        "kv_block_lcm_tokens": 2304,
+        "startup_messages": [
+          {
+            "line": 71,
+            "logger": "qwen_gdn_linear_attn.py:397",
+            "text": "Using FlashQLA legacy SM75 GDN prefill kernel (requested=flashqla_legacy, head_k_dim=128).",
+            "tp_rank": 0
+          },
+          {
+            "line": 1157,
+            "logger": "interface.py:1133",
+            "text": "Setting attention block size to 2304 tokens to ensure that attention page size is >= mamba page size.",
+            "tp_rank": 1
+          },
+          {
+            "line": 1158,
+            "logger": "interface.py:1157",
+            "text": "Padding mamba page size by 4.35% to ensure that mamba page size and attention page size are exactly equal.",
+            "tp_rank": 1
+          },
+          {
+            "line": 1162,
+            "logger": "interface.py:1133",
+            "text": "Setting attention block size to 2304 tokens to ensure that attention page size is >= mamba page size.",
+            "tp_rank": 0
+          },
+          {
+            "line": 1163,
+            "logger": "interface.py:1157",
+            "text": "Padding mamba page size by 4.35% to ensure that mamba page size and attention page size are exactly equal.",
+            "tp_rank": 0
+          },
+          {
+            "line": 1182,
+            "logger": "kv_cache_utils.py:861",
+            "text": "kv cache group sizes (2304, 2304, 2304, 2304, 12, 2304, 2304)"
+          },
+          {
+            "line": 1183,
+            "logger": "kv_cache_utils.py:862",
+            "text": "kv lcm block sizes 2304"
+          }
+        ]
+      },
+      "observed_spans_per_rank": [
+        2048,
+        256,
+        1792,
+        0,
+        0
+      ],
+      "zero_token_ranges": [
+        {
+          "nvtx_row": 2634,
+          "start_ns": 2200124720,
+          "end_ns": 2200220645,
+          "enclosed_cuda_apis": 0,
+          "device_id": 0
+        },
+        {
+          "nvtx_row": 2635,
+          "start_ns": 2550837622,
+          "end_ns": 2550933642,
+          "enclosed_cuda_apis": 0,
+          "device_id": 0
+        },
+        {
+          "nvtx_row": 2633,
+          "start_ns": 2200010074,
+          "end_ns": 2200070723,
+          "enclosed_cuda_apis": 0,
+          "device_id": 1
+        },
+        {
+          "nvtx_row": 2636,
+          "start_ns": 2550863376,
+          "end_ns": 2550969791,
+          "enclosed_cuda_apis": 0,
+          "device_id": 1
+        }
+      ],
+      "bounded_helper_replay": {
+        "align_ordinary": [
+          2048,
+          256,
+          1792
+        ],
+        "align_with_eagle_block_drop": [
+          2048,
+          256,
+          1792
+        ],
+        "align_with_lookahead_proof_8": [
+          2048,
+          256,
+          1792
+        ],
+        "without_align": [
+          2048,
+          2048
+        ]
+      }
+    }
+  },
+  "interpretation": [
+    "With a hybrid cache in align mode, the installed scheduler clips a mid-block continuation to a cacheable boundary. Both logged block sizes B exceed the 2048-token cap; the first step can advance within the block, the second stops at B, and the last consumes the remaining prompt.",
+    "Both startups select flashqla_legacy. In the archived GDN source the internal mid-prefill checkpoint exporter requires the flashinfer GDN backend and compatible layers; this bypass is not enabled here.",
+    "The offline replay extracts only the two authenticated helpers as an arithmetic cross-check. It fixes the observed B, a fresh 4096-token request and a 2048-token budget, with no shared prefix or additional cache checkpoint stops. It does not infer the actual proof flags, hash granularity, the identity of the small KV groups, or a general formula for how that image chooses block size.",
+    "The zero-token worker ranges have no enclosed same-thread CUDA APIs. They label no additional model span; GPU work enqueued earlier can overlap them. The exact reason for each call was not recorded.",
+    "Fixed-width RelicLLM fixtures reproduce only positive widths; they do not run this scheduler, implement its cache bookkeeping or enable speculation."
+  ]
+}

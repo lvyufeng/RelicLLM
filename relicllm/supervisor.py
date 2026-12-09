@@ -97,6 +97,8 @@ class TensorParallelConfig:
     rank_flag: str = "--tensor-parallel-rank"
     forward_output: bool = True
     child_ranks: tuple[int, ...] | None = None
+    # A rank-0 entry point that handles SIGINT and drains its workers itself may opt in.
+    rank_zero_graceful_shutdown: bool = False
 
     def __post_init__(self) -> None:
         command = tuple(str(item) for item in self.command)
@@ -192,6 +194,7 @@ class TensorParallelSupervisor:
         forward_output: bool = True,
         child_ranks: Sequence[int] | None = None,
         command_builder: Callable[[int, Mapping[str, str]], Sequence[str]] | None = None,
+        rank_zero_graceful_shutdown: bool = False,
     ) -> None:
         if config is not None and any(
             value is not None
@@ -204,6 +207,7 @@ class TensorParallelSupervisor:
                 master_port,
                 rendezvous_dir,
                 child_ranks,
+                rank_zero_graceful_shutdown or None,
             )
         ):
             raise TypeError("pass either TensorParallelConfig or supervisor keyword configuration")
@@ -223,6 +227,7 @@ class TensorParallelSupervisor:
                 rank_flag=rank_flag,
                 forward_output=forward_output,
                 child_ranks=None if child_ranks is None else tuple(child_ranks),
+                rank_zero_graceful_shutdown=rank_zero_graceful_shutdown,
             )
         elif command_builder is not None:
             # A builder is an execution detail and cannot be represented by the
@@ -588,12 +593,19 @@ class TensorParallelSupervisor:
                 return survivors
             time.sleep(0.01)
 
-    def _shutdown_children(self, signum: int = signal.SIGTERM) -> None:
+    def _shutdown_children(self, signum: int = signal.SIGTERM, *, drain: bool = False) -> None:
         if self._shutdown_started:
             return
         self._shutdown_started = True
-        for record in self.processes:
-            self._send_process_signal(record, signum)
+        leader = self._records.get(0) if drain and self.config.rank_zero_graceful_shutdown else None
+        if leader is not None and leader.ready and leader.returncode is None:
+            # SIGINT unwinds the serving loop into backend.close(). The workers must still be
+            # listening: signaling them early would break the shutdown collective. If a peer
+            # failed or rank 0 cannot drain, the same bounded deadline still applies.
+            self._send_process_signal(leader, signal.SIGINT)
+        else:
+            for record in self.processes:
+                self._send_process_signal(record, signum)
         survivors = self._wait_for_exit(self.config.shutdown_timeout)
         for record in survivors:
             self._send_process_signal(record, signal.SIGKILL)
@@ -641,7 +653,7 @@ class TensorParallelSupervisor:
             while True:
                 self._drain_events()
                 if self._signal_received is not None:
-                    self._shutdown_children(self._signal_received)
+                    self._shutdown_children(self._signal_received, drain=True)
                     return 0
                 # A worker exiting while rank 0 is serving is always an error;
                 # collectives would otherwise hang the surviving ranks.

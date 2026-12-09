@@ -25,6 +25,7 @@ by `scripts/gen_llms_txt.py`; edit the nav, not this file, and re-run the script
 - [Ternary-Bonsai-2-27B](https://lvyufeng.github.io/RelicLLM/models/ternary-bonsai-2-27b/)
 - [Xing4.0-29B-A4B](https://lvyufeng.github.io/RelicLLM/models/xing4.0-29b-a4b/)
 - [Qwen3.8-Flash-Next](https://lvyufeng.github.io/RelicLLM/models/qwen3.8-flash-next/)
+- [Qwen4-35B-A3B](https://lvyufeng.github.io/RelicLLM/models/qwen4-35b-a3b/)
 
 ## Guides
 
@@ -40,6 +41,7 @@ by `scripts/gen_llms_txt.py`; edit the nav, not this file, and re-run the script
 - [Roadmap for old hardware](https://lvyufeng.github.io/RelicLLM/performance/old_hardware_roadmap/)
 - [DSpark speculative decoding](https://lvyufeng.github.io/RelicLLM/performance/dspark/)
 - [MiniMax decode bottleneck](https://lvyufeng.github.io/RelicLLM/performance/minimax_decode_bottleneck_analysis/)
+- [Qwen4-35B-A3B prefill on two RTX 2080 Ti](https://lvyufeng.github.io/RelicLLM/performance/qwen4_tp2_prefill_1to1/)
 - [Qwen4-Exp expert placement](https://lvyufeng.github.io/RelicLLM/performance/qwen4_exp_performance/)
 - [Qwen4-Exp MTP verify graph](https://lvyufeng.github.io/RelicLLM/performance/qwen4_exp_mtp_verify_graph/)
 - [Qwen4-Exp 4-bit expert bank](https://lvyufeng.github.io/RelicLLM/performance/qwen4_exp_4bit_accuracy/)
@@ -80,6 +82,8 @@ by `scripts/gen_llms_txt.py`; edit the nav, not this file, and re-run the script
 - [Qwen3.8-27B-FP8 design and measurements](https://lvyufeng.github.io/RelicLLM/architecture/qwen3_8_27b_fp8_design/)
 - [Qwen3.8-27B-NVFP4 design and measurements](https://lvyufeng.github.io/RelicLLM/architecture/qwen3_8_27b_nvfp4_design/)
 - [Qwen3.8-27B BF16 design and measurements](https://lvyufeng.github.io/RelicLLM/architecture/qwen3_8_27b_bf16_design/)
+- [Qwen4-35B-A3B TP2 design and measurements](https://lvyufeng.github.io/RelicLLM/architecture/qwen4_35b_a3b_tp2/)
+- [Qwen4-35B-A3B reference provenance](https://lvyufeng.github.io/RelicLLM/architecture/qwen4_35b_a3b_target_provenance/)
 - [DeepSeek-V4-Flash design and measurements](https://lvyufeng.github.io/RelicLLM/architecture/deepseek_v4_design/)
 - [GLM-5.2 design and measurements](https://lvyufeng.github.io/RelicLLM/architecture/glm_5_2_design/)
 - [MiniMax-M2.7 design and measurements](https://lvyufeng.github.io/RelicLLM/architecture/minimax_m2_7_design/)

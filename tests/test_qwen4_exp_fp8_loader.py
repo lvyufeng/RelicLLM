@@ -128,6 +128,46 @@ def test_pack_gate_up_stacks_stacked_expert_grids() -> None:
     torch.testing.assert_close(got.nan_to_num(0.0), want.nan_to_num(0.0))
 
 
+@pytest.mark.parametrize("shape", [(2, 4, 4), (2, 3, 3)])
+@pytest.mark.parametrize("dtype", [torch.bfloat16, torch.float16])
+def test_fp32_expert_scale_rounds_after_multiplication(shape, dtype) -> None:
+    from relicllm.models.qwen4_exp.quant import dequantize_block_fp8
+
+    # E4M3 0x39 = 1.125. Rounding the nonrepresentable scale 0.003 first changes
+    # the final weight for both float16 and bfloat16.
+    code = torch.full(shape, 0x39, dtype=torch.uint8).view(torch.float8_e4m3fn)
+    scale = torch.tensor([[[0.003, 0.007], [0.013, 0.053]], [[0.029, 0.1], [0.011, 0.78]]], dtype=torch.float32)
+    expanded_scale = scale.repeat_interleave(2, dim=-2).repeat_interleave(2, dim=-1)
+    expanded_scale = expanded_scale[..., :shape[-2], :shape[-1]]
+    expected = (code.float() * expanded_scale).to(dtype)
+    rounded_first = code.to(dtype) * expanded_scale.to(dtype)
+    assert not torch.equal(expected, rounded_first)
+    torch.testing.assert_close(dequantize_block_fp8(code, scale, (2, 2), dtype), expected, rtol=0, atol=0)
+
+    # The BF16 scale path used by historical checkpoints retains its old operand casts.
+    old_scale = scale.bfloat16()
+    historical = code.to(dtype) * expanded_scale.bfloat16().to(dtype)
+    torch.testing.assert_close(dequantize_block_fp8(code, old_scale, (2, 2), dtype), historical, rtol=0, atol=0)
+
+
+@pytest.mark.parametrize("dtype", [torch.bfloat16, torch.float16])
+def test_fp32_engram_scalar_rounds_after_multiplication(dtype) -> None:
+    from relicllm.models.qwen4_exp.quant import fp8_scalar_dequantize
+
+    # HostNGramTable receives a zero-dimensional view of the serialized [1] scale.
+    code = torch.tensor([[0x39, 0xB9]], dtype=torch.uint8).view(torch.float8_e4m3fn)
+    scale = torch.tensor([0.003], dtype=torch.float32).reshape(())
+    expected = (code.float() * scale).to(dtype)
+    assert not torch.equal(expected, code.to(dtype) * scale.to(dtype))
+    torch.testing.assert_close(fp8_scalar_dequantize(code, scale, dtype), expected, rtol=0, atol=0)
+
+    official_scale = scale.bfloat16()
+    official = code.to(dtype) * official_scale.to(dtype)
+    torch.testing.assert_close(
+        fp8_scalar_dequantize(code, official_scale, dtype), official, rtol=0, atol=0,
+    )
+
+
 @REAL_FP8
 def test_real_fp8_expert_names_and_shapes() -> None:
     store = MmapSafetensors(FP8_MODEL)

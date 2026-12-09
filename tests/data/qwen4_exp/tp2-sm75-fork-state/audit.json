@@ -1,0 +1,264 @@
+{
+  "schema": 1,
+  "kind": "fork-state-crossover-diagnostic",
+  "status": "complete-crossover-inconclusive",
+  "timing": {
+    "valid": false,
+    "reason": "The harness never starts an HTTP server or a reference container, and no first-token latency is recorded. The only outputs are token IDs observed at a fixed state, so TTFT must not be derived from this directory."
+  },
+  "plan": {
+    "path": "plan.json",
+    "sha256": "b13c46fda3ca413ca6a7ea54208d5897a9d43187d9e4e49ff241efbc23e93530",
+    "regeneration": "tool/locus.py prepare() reads the two archived benchmark payloads in ../tp2-sm75-prefill-1to1, takes the first differing ID of sample 2 and derives both cuts; it reproduced plan.json byte-for-byte when this audit was written.",
+    "sample": 2,
+    "arms": [
+      "base",
+      "order-check-a"
+    ],
+    "common_generated_prefix": [
+      220,
+      16,
+      15,
+      15
+    ],
+    "first_differing_id_1based": 5,
+    "expected_at_fork": {
+      "base": 4,
+      "order-check-a": 15
+    },
+    "cuts": [
+      {
+        "number_of_decode_inputs_already_consumed": 0,
+        "cache_length": 4096,
+        "feed": [
+          220,
+          16,
+          15,
+          15
+        ]
+      },
+      {
+        "number_of_decode_inputs_already_consumed": 3,
+        "cache_length": 4099,
+        "feed": [
+          15
+        ]
+      }
+    ],
+    "state_protocol": "common_bf16_fp16_fp8",
+    "state_protocol_note": "The base arm runs BF16 activations and the order-check arm FP16, so exchanged state is projected to a common representable set: FP8 KV codes, BF16-and-FP16-representable convolution/index/PLE values, exact FP32 recurrence. A restored cache is therefore a projection of the source arm's state, not a copy."
+  },
+  "tool": {
+    "locus.py": "53d472eab9d9db8425cc930299eace83e261432d3cd9af890301d3bb0503840c",
+    "cross_state.py": "e79897267fc2f0afaab704d49d6425fef96fe5024fe49f9a6ced362f1a12dac2",
+    "test_locus.py": "fba032f266928d33dc4365d3fd2375e37facb53eea877ec5b9f63beb2cf31219"
+  },
+  "tool_tests": {
+    "command": "python -B -m pytest -q -p no:cacheprovider tests/data/qwen4_exp/tp2-sm75-fork-state/tool/test_locus.py",
+    "node_count": 14,
+    "result": "14 passed",
+    "environment": "CPU only; no GPU, checkpoint, network or archive write.",
+    "covers": "projection and readback equality across two precisions for both cuts, the miniature GDN+QSA+PLE cache round trip, and resident raw-code restore plus append on CPU storage."
+  },
+  "harness": {
+    "fork.sh": "a5af8d8bfe737b3c1deee8ca21b3dfc85ee84a1fc8aaf159f5688a41a391948b",
+    "base.env": "5d71182d04b2afb1180cf95c7be866c0fd5ef454f2b1e76963ada8126d89c5bc",
+    "order-check-a.env": "0b4701033479669b25749a4a0ec9a5dc8440b21daca8eb1666b23cd904075feb"
+  },
+  "gates": {
+    "per_cell": [
+      "The replay reproduces the shared generated prefix before the fork; a cell that forks early is unusable and its later picks are not compared.",
+      "Both TP ranks report the same picks for the same (cut, origin, decoder) cell.",
+      "The incoming state signature is identical across the two decoders, so a cell differs only in what was swapped.",
+      "restore() re-reads the destination cache and demands the canonical hash and a lossless re-projection before any step is taken."
+    ],
+    "per_diagonal": [
+      "The same-source diagonal (base state with base decoder, order-check state with order-check decoder) must reproduce the pick each arm made natively at that cut. A diagonal that moves means the projection changed the decision, and the whole cut is uninterpretable.",
+      "Only after both diagonals hold may an off-diagonal cell be read as the effect of swapping state or decoder."
+    ],
+    "not_gated_on": "Wall-clock time, throughput or any latency statistic. Nothing here is a benchmark.",
+    "negative_result": "A contrast that does not move the pick does not establish invariance on native state, on other prompts or on other cut points.",
+    "outcome": {
+      "per_cell": "Capture satisfied TP agreement and hash-backed readback. Replay failed its own arm.",
+      "per_diagonal": "Failed: base/baseline observed 15, expected 4.",
+      "conclusion": "Inconclusive. Off-diagonal cells are not read, and no contrast is interpreted."
+    },
+    "acceptance_consequence": "The single archived original cohort is not reproducible across fresh processes. Two fresh served-path processes, two cohorts each, matched it on prompt 1 in all four cohorts, on prompt 2 in two of four and on prompt 3 in three of four: differing positions 0/84/0, 0/0/0, 0/0/127 and 0/84/0 against the archived original rows, with prompt 2 position 5 flipping between 4 and 15 and prompt 3 position 1 changing a whole 128-ID trajectory. A gate that demands all 384 IDs of that single cohort therefore cannot be passed at those positions by any implementation, including a rerun of the original itself. The archived repeatability control did not see this because its two repeat files are two cohorts of one server process, so its zero-difference result describes a single process. This record does not restate or relax the gate: every timing arm remains recorded as not passed, no candidate is promoted, and restating the gate is a separate decision that has not been taken."
+  },
+  "readback_protocol": [
+    "capture: prefill 4096 tokens at the fixed AR widths, then feed the four common IDs one at a time. At each cut, read the live cache, write a native copy for the projection controls, canonicalize, and store the projected state with its canonical hash and per-tensor change counts.",
+    "capture control: assert the native pick at every prefix position equals the archived sequence for that arm, so a capture that no longer reproduces its own benchmark never becomes an origin.",
+    "replay: for each (cut, state origin, decoder) cell build a fresh cache, restore the projected state, require the hash to match and the readback re-projection to be lossless, then step the remaining common IDs and stop at the first disagreement.",
+    "summarize: emit one 2x2 grid per cut, rows as state origin and columns as decoder, with the four control flags and both diagonals; mark a cut interpretable only when every gate above holds.",
+    "records: per-rank JSON named s<sample>.<mode>.<arm>.rank<rank>.json plus summary.json; state tensors are .pt and are deliberately not archived."
+  ],
+  "archived_results": {
+    "crossover": {
+      "status": "inconclusive",
+      "reason": "The same-source diagonal did not hold in the replay: the base arm observed 15 where it expected 4, wrote no rows and recorded state_readback as \"not reached\". The protocol admits no matrix when a control fails, so none is reported and no cell is interpreted.",
+      "records": {
+        "s2.capture.base.rank0.json": "3088284407b3ca518f5564cf2cfc669fc71e21dd97608012607c3e80bb820488",
+        "s2.capture.base.rank1.json": "3088284407b3ca518f5564cf2cfc669fc71e21dd97608012607c3e80bb820488",
+        "s2.capture.order-check-a.rank0.json": "9bf45c6934d028921d0d26abbb7052e30be2be20529092219faed7a2151dafc4",
+        "s2.capture.order-check-a.rank1.json": "9bf45c6934d028921d0d26abbb7052e30be2be20529092219faed7a2151dafc4",
+        "s2.replay.base.rank0.json": "bc89b3f5f1631fe899e9269114af956887676e7b1f4d40d304e9861f031fc72d",
+        "s2.replay.base.rank1.json": "bc89b3f5f1631fe899e9269114af956887676e7b1f4d40d304e9861f031fc72d"
+      }
+    },
+    "stability": {
+      "path": "stability.json",
+      "sha256": "64450aaddfe5989fedd05cfccbfaa37faae268099f37695c222ce7af96f627bc",
+      "design": "Six fresh processes per arm, same prompt, capacity pinned, no state written and no cache exchanged between processes."
+    }
+  },
+  "archived_results_note": "Records and stability summary are archived. The crossover is inconclusive, so no matrix, no off-diagonal reading and no attribution are reported. State tensors remain excluded; only JSON records are kept.",
+  "excluded": {
+    "patterns": [
+      "*.pt",
+      "*.ckpt",
+      "*.safetensors",
+      "*.sqlite",
+      "*.nsys-rep"
+    ],
+    "reason": "State tensors are activations derived from the pinned weights and are not distributed with the evidence bundle. Only JSON records, tool bytes and the harness are archived."
+  },
+  "host_paths": "No host, container, checkpoint or staging path appears in this directory. Paths in the harness are environment inputs; the staged trees are named only through the release records in the sibling timing bundle.",
+  "files_sha256": {
+    "README.md": "70fc198ed7c34a3244f1c5218dc043cc3bb00085be5b7ad700042fd5e7524bff",
+    "harness/base.env": "5d71182d04b2afb1180cf95c7be866c0fd5ef454f2b1e76963ada8126d89c5bc",
+    "harness/fork.sh": "a5af8d8bfe737b3c1deee8ca21b3dfc85ee84a1fc8aaf159f5688a41a391948b",
+    "harness/order-check-a.env": "0b4701033479669b25749a4a0ec9a5dc8440b21daca8eb1666b23cd904075feb",
+    "harness/probe.sh": "29e35ca92e2e55f545c699878f14f0de0adf3488c9833570364448a6f9269dcb",
+    "original-fresh-process.json": "b90dd9409f2742df3726c7902d5636980cc4273480f35e6f22b37314ef092d75",
+    "original-outcome-set.json": "f4708cc58e48b43b6922d94a2113d65f3238de04cfb4ec823a42059fe9c1f8e7",
+    "plan.json": "b13c46fda3ca413ca6a7ea54208d5897a9d43187d9e4e49ff241efbc23e93530",
+    "records/s2.capture.base.rank0.json": "3088284407b3ca518f5564cf2cfc669fc71e21dd97608012607c3e80bb820488",
+    "records/s2.capture.base.rank1.json": "3088284407b3ca518f5564cf2cfc669fc71e21dd97608012607c3e80bb820488",
+    "records/s2.capture.order-check-a.rank0.json": "9bf45c6934d028921d0d26abbb7052e30be2be20529092219faed7a2151dafc4",
+    "records/s2.capture.order-check-a.rank1.json": "9bf45c6934d028921d0d26abbb7052e30be2be20529092219faed7a2151dafc4",
+    "records/s2.replay.base.rank0.json": "bc89b3f5f1631fe899e9269114af956887676e7b1f4d40d304e9861f031fc72d",
+    "records/s2.replay.base.rank1.json": "bc89b3f5f1631fe899e9269114af956887676e7b1f4d40d304e9861f031fc72d",
+    "served/served-base-1-repeat-1.json": "44720631ef270908ea51601c1421e4cfd632a85ae1476ac68d09a711384367f9",
+    "served/served-base-1-repeat-2.json": "5bb577ae31c21c666cacd76373073d404030a1895085e6a55377de6c8dca6b5d",
+    "served/served-base-2-repeat-1.json": "f2b0632cf1c67cc1c55aeadcab7a6794ac946d9449ddaba2a915eb927d1ca7ff",
+    "served/served-base-2-repeat-2.json": "b2764c51c0d55c132e2e3a19b3fd87f140a63148936264b6a4d75335e16c2a1d",
+    "stability.json": "64450aaddfe5989fedd05cfccbfaa37faae268099f37695c222ce7af96f627bc",
+    "tool/cross_state.py": "e79897267fc2f0afaab704d49d6425fef96fe5024fe49f9a6ced362f1a12dac2",
+    "tool/locus-probe.py": "2685b5eaee4ebb81d061332c96f6c9933407e3231df9839e2b6f246c9cc05f0c",
+    "tool/locus.py": "53d472eab9d9db8425cc930299eace83e261432d3cd9af890301d3bb0503840c",
+    "tool/test_locus.py": "fba032f266928d33dc4365d3fd2375e37facb53eea877ec5b9f63beb2cf31219"
+  },
+  "cache_capacity": {
+    "value": 1048576,
+    "input": "Q4_CACHE_CAPACITY",
+    "source": "The archived server lane limit, not the request length. Capacity changes the optional device shadow and the pooled index page geometry, so the default 4224 is a different cache.",
+    "why_pinned": "At the tool default (4224) the base native control failed to reproduce its archived pick. Every record in records/ and every stability run used 1048576; the 4224 attempt produced no archived record."
+  },
+  "tool_versions": {
+    "tool/locus.py": {
+      "sha256": "53d472eab9d9db8425cc930299eace83e261432d3cd9af890301d3bb0503840c",
+      "role": "The pre-probe snapshot archived when this plan was written. It has no probe mode and no capacity input.",
+      "produced": "Nothing in records/. It hardcodes a 4224-token cache and has no failure-record path, so it cannot produce the archived records, which reproduce only at the pinned 1048576 capacity."
+    },
+    "tool/locus-probe.py": {
+      "sha256": "2685b5eaee4ebb81d061332c96f6c9933407e3231df9839e2b6f246c9cc05f0c",
+      "role": "The version that produced every record in records/ and stability.json. It adds the Q4_CACHE_CAPACITY input, a probe mode and a failure-record path.",
+      "produced": "The archived records and stability.json carry this file's output shape (capacity input, failure record, probe branch). It is the current bytes archived after the run; any earlier intermediate is superseded and not kept."
+    }
+  },
+  "findings": [
+    "Capacity-aligned capture reproduced both archived picks in one process each: base 220,16,15,15,4 and order-check-a 220,16,15,15,15, with the two TP ranks agreeing inside each arm. The recorded fork margins are +0.125 and -0.125 id4-minus-id15.",
+    "The replay did not reproduce its own arm: base observed 15 where the plan expected 4, so the same-source diagonal failed. The crossover is therefore inconclusive and no 2x2 matrix is reported.",
+    "Across six fresh processes at the same prompt the original arm chose 15 five times and 4 once, with id4-minus-id15 margins of -0.375 (five runs) and +0.125 (one). The candidate arm chose 15 in all six, with margins between -0.0938 and -2.1094.",
+    "On the archived served path the reference does not reproduce itself either. Two fresh original server processes, two cohorts each and all 12 requests at zero cached tokens, matched the archived original cohort on prompt 1 every time, on prompt 2 twice, and on prompt 3 three times out of four. The direct probe reaches the same position through a different route, which is consistent with this result without being its evidence; neither identifies a layer, an operator, a dtype or a reduction order.",
+    "The probe therefore measured this tool disagreeing with the archived run at a near-tie position. It does not identify a mechanism, a layer or an operator, and the margins are not a fixed property of the prompt."
+  ],
+  "probe": {
+    "harness": "harness/probe.sh",
+    "sha256": "29e35ca92e2e55f545c699878f14f0de0adf3488c9833570364448a6f9269dcb",
+    "defect": "The first probe skipped the per-cut decode step and appended the same first token at every cut, so the recorded pick was not the pick at the fork.",
+    "discarded": "Every run produced before that fix was discarded and none of it is archived here.",
+    "fix": "The probe branch now runs the per-cut step before continuing, and the fixed shape is guarded by an AST check in tests/test_qwen4_fork_state_evidence.py, which parses tool/locus-probe.py and requires the step call to precede the branch exit."
+  },
+  "served_path_control": {
+    "record": "original-fresh-process.json",
+    "sha256": "b90dd9409f2742df3726c7902d5636980cc4273480f35e6f22b37314ef092d75",
+    "timing_valid": false,
+    "ttft_note": "The cohort medians are recorded only to show these runs are in the archived order of magnitude. They are not a benchmark and must not be compared with any table row.",
+    "design": "Two fresh original server processes with the archived original launch, two cohorts per process, driven by the archived every-ID client at seed 327166; all 12 requests returned zero cached tokens. The two repeat files of the archived repeatability control are two cohorts of a single server process (cohorts_per_server_process=2), so its zero-difference result describes one process.",
+    "cohorts": {
+      "served-base-1-repeat-1.json": {
+        "sha256": "44720631ef270908ea51601c1421e4cfd632a85ae1476ac68d09a711384367f9",
+        "process": "1",
+        "cohort": "1",
+        "differing_positions": [
+          0,
+          84,
+          0
+        ],
+        "first_difference_1based": [
+          null,
+          5,
+          null
+        ],
+        "median_ttft_s_order_of_magnitude": 4.490927740931511
+      },
+      "served-base-1-repeat-2.json": {
+        "sha256": "5bb577ae31c21c666cacd76373073d404030a1895085e6a55377de6c8dca6b5d",
+        "process": "1",
+        "cohort": "2",
+        "differing_positions": [
+          0,
+          0,
+          0
+        ],
+        "first_difference_1based": [
+          null,
+          null,
+          null
+        ],
+        "median_ttft_s_order_of_magnitude": 3.7068155750166625
+      },
+      "served-base-2-repeat-1.json": {
+        "sha256": "f2b0632cf1c67cc1c55aeadcab7a6794ac946d9449ddaba2a915eb927d1ca7ff",
+        "process": "2",
+        "cohort": "1",
+        "differing_positions": [
+          0,
+          0,
+          127
+        ],
+        "first_difference_1based": [
+          null,
+          null,
+          1
+        ],
+        "median_ttft_s_order_of_magnitude": 3.6961735519580543
+      },
+      "served-base-2-repeat-2.json": {
+        "sha256": "b2764c51c0d55c132e2e3a19b3fd87f140a63148936264b6a4d75335e16c2a1d",
+        "process": "2",
+        "cohort": "2",
+        "differing_positions": [
+          0,
+          84,
+          0
+        ],
+        "first_difference_1based": [
+          null,
+          5,
+          null
+        ],
+        "median_ttft_s_order_of_magnitude": 3.7233094859402627
+      }
+    }
+  },
+  "outcome_set_acceptance": {
+    "path": "original-outcome-set.json",
+    "sha256": "f4708cc58e48b43b6922d94a2113d65f3238de04cfb4ec823a42059fe9c1f8e7",
+    "question": "Does a candidate emit any 128-ID sequence the pinned original RelicLLM never emitted on the same prompt?",
+    "result": "Archived pair: each of the two archived runs matches a sequence the pinned original produced on the same prompt. Configuration: withdrawn. A fresh control of the same staged snapshot emits a prompt-3 sequence outside that set, and other fresh runs differ on prompts 1 and 3, so the no-new-sequence property belongs to those two runs and the configuration is not reproducible across processes on prompt 3.",
+    "criterion": "This is weaker and separate from the 384-ID test against the single archived cohort, which stays unpassed and unrelaxed. It is not a claim of arithmetic equivalence, and after the fresh runs it is not a claim that the configuration emits only sequences the original emitted. See ../tp2-sm75-prose-verify/.",
+    "timing_valid": false
+  }
+}

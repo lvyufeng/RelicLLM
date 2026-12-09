@@ -1,0 +1,4025 @@
+{
+  "schema": "qwen4-sm75-global-logits-audit-v1",
+  "timing_valid": false,
+  "notes": "First eight emitted IDs and first eight global top-8 score records only. The all-sample prefix gate failed; do not interpret score margins as explaining the saved benchmark. No production or timing run includes this hook.",
+  "prompt_cohort": "same seed 327166; discarded warmup prompt not sent in the diagnostic; fresh cache salt on vLLM",
+  "runs": {
+    "baseline": {
+      "run_id": "baseline.b2BNDH1I",
+      "raw_sha256": "80d1a2af1ad5fe97599d5fdbe8667043f862f24b8a1e8f901dde2d76169baef7",
+      "source": "raw_global_fp32_logit",
+      "output_budget": 8,
+      "matching_first8_repeats": 5,
+      "comparisons": [
+        {
+          "prompt_sha256": "0802a0207c2f2c83a40c653a7ea6f358de20d9392743fd4165d5a54bcda13205",
+          "repeat": 1,
+          "reported_emitted_ids": 8,
+          "output_ids_first8": [
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "first8_match_saved": true,
+          "first_diff_vs_saved_first8_1based": null,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                510,
+                198,
+                1358,
+                25,
+                12,
+                3934,
+                92
+              ],
+              "values": [
+                7.25,
+                6.84375,
+                6.5,
+                6.40625,
+                6.1875,
+                6.0625,
+                5.90625,
+                5.90625
+              ],
+              "top2_gap": 0.40625,
+              "sampled_value": 7.25,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                16,
+                17,
+                131,
+                18,
+                6493,
+                6234,
+                220,
+                3782
+              ],
+              "values": [
+                10.625,
+                10.1875,
+                9.625,
+                9.5625,
+                9.1875,
+                9.1875,
+                9.0625,
+                9.0
+              ],
+              "top2_gap": 0.4375,
+              "sampled_value": 10.625,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                24,
+                17,
+                20,
+                23,
+                16,
+                19
+              ],
+              "values": [
+                13.375,
+                12.625,
+                12.25,
+                11.625,
+                11.5,
+                11.375,
+                11.3125,
+                11.0
+              ],
+              "top2_gap": 0.75,
+              "sampled_value": 13.375,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                16,
+                23,
+                18,
+                20,
+                19,
+                17
+              ],
+              "values": [
+                15.0625,
+                12.0625,
+                11.9375,
+                11.875,
+                11.375,
+                11.375,
+                11.3125,
+                11.3125
+              ],
+              "top2_gap": 3.0,
+              "sampled_value": 15.0625,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                4,
+                13,
+                23,
+                16,
+                20,
+                18,
+                17
+              ],
+              "values": [
+                13.25,
+                10.375,
+                9.875,
+                9.6875,
+                9.5,
+                9.5,
+                9.4375,
+                9.4375
+              ],
+              "top2_gap": 2.875,
+              "sampled_value": 13.25,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                4,
+                17,
+                16,
+                220,
+                18,
+                8
+              ],
+              "values": [
+                12.5625,
+                9.375,
+                8.875,
+                8.5625,
+                8.5625,
+                8.5,
+                8.5,
+                8.4375
+              ],
+              "top2_gap": 3.1875,
+              "sampled_value": 12.5625,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                17,
+                16,
+                4,
+                18,
+                19,
+                20
+              ],
+              "values": [
+                14.25,
+                10.4375,
+                10.3125,
+                10.25,
+                9.9375,
+                9.5,
+                9.25,
+                9.1875
+              ],
+              "top2_gap": 3.8125,
+              "sampled_value": 14.25,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                17,
+                13,
+                18,
+                23,
+                20,
+                19
+              ],
+              "values": [
+                15.5625,
+                10.9375,
+                10.5625,
+                10.375,
+                10.0,
+                9.8125,
+                9.75,
+                9.75
+              ],
+              "top2_gap": 4.625,
+              "sampled_value": 15.5625,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "0802a0207c2f2c83a40c653a7ea6f358de20d9392743fd4165d5a54bcda13205",
+          "repeat": 2,
+          "reported_emitted_ids": 8,
+          "output_ids_first8": [
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "first8_match_saved": true,
+          "first_diff_vs_saved_first8_1based": null,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                510,
+                198,
+                1358,
+                25,
+                12,
+                3934,
+                92
+              ],
+              "values": [
+                7.25,
+                6.84375,
+                6.5,
+                6.40625,
+                6.1875,
+                6.0625,
+                5.90625,
+                5.90625
+              ],
+              "top2_gap": 0.40625,
+              "sampled_value": 7.25,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                16,
+                17,
+                131,
+                18,
+                6493,
+                6234,
+                220,
+                3782
+              ],
+              "values": [
+                10.625,
+                10.1875,
+                9.625,
+                9.5625,
+                9.1875,
+                9.1875,
+                9.0625,
+                9.0
+              ],
+              "top2_gap": 0.4375,
+              "sampled_value": 10.625,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                24,
+                17,
+                20,
+                23,
+                16,
+                19
+              ],
+              "values": [
+                13.375,
+                12.625,
+                12.25,
+                11.625,
+                11.5,
+                11.375,
+                11.3125,
+                11.0
+              ],
+              "top2_gap": 0.75,
+              "sampled_value": 13.375,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                16,
+                23,
+                18,
+                20,
+                19,
+                17
+              ],
+              "values": [
+                15.0625,
+                12.0625,
+                11.9375,
+                11.875,
+                11.375,
+                11.375,
+                11.3125,
+                11.3125
+              ],
+              "top2_gap": 3.0,
+              "sampled_value": 15.0625,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                4,
+                13,
+                23,
+                16,
+                20,
+                18,
+                17
+              ],
+              "values": [
+                13.25,
+                10.375,
+                9.875,
+                9.6875,
+                9.5,
+                9.5,
+                9.4375,
+                9.4375
+              ],
+              "top2_gap": 2.875,
+              "sampled_value": 13.25,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                4,
+                17,
+                16,
+                220,
+                18,
+                8
+              ],
+              "values": [
+                12.5625,
+                9.375,
+                8.875,
+                8.5625,
+                8.5625,
+                8.5,
+                8.5,
+                8.4375
+              ],
+              "top2_gap": 3.1875,
+              "sampled_value": 12.5625,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                17,
+                16,
+                4,
+                18,
+                19,
+                20
+              ],
+              "values": [
+                14.25,
+                10.4375,
+                10.3125,
+                10.25,
+                9.9375,
+                9.5,
+                9.25,
+                9.1875
+              ],
+              "top2_gap": 3.8125,
+              "sampled_value": 14.25,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                17,
+                13,
+                18,
+                23,
+                20,
+                19
+              ],
+              "values": [
+                15.5625,
+                10.9375,
+                10.5625,
+                10.375,
+                10.0,
+                9.8125,
+                9.75,
+                9.75
+              ],
+              "top2_gap": 4.625,
+              "sampled_value": 15.5625,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "3920ec405a3c9d3f64ad26a474c3aacfaf356e170039254b8081f9dbc1385f3f",
+          "repeat": 1,
+          "reported_emitted_ids": 8,
+          "output_ids_first8": [
+            220,
+            16,
+            15,
+            15,
+            4,
+            220,
+            220,
+            16
+          ],
+          "first8_match_saved": true,
+          "first_diff_vs_saved_first8_1based": null,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                198,
+                13,
+                510,
+                16,
+                393,
+                6332,
+                1087
+              ],
+              "values": [
+                6.96875,
+                5.5625,
+                5.28125,
+                5.21875,
+                5.125,
+                4.84375,
+                4.6875,
+                4.59375
+              ],
+              "top2_gap": 1.40625,
+              "sampled_value": 6.96875,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                16,
+                17,
+                18,
+                15,
+                21,
+                19,
+                20,
+                24
+              ],
+              "values": [
+                11.0625,
+                10.6875,
+                10.4375,
+                10.1875,
+                10.125,
+                10.0625,
+                9.75,
+                9.25
+              ],
+              "top2_gap": 0.375,
+              "sampled_value": 11.0625,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                24,
+                13,
+                23,
+                20,
+                21,
+                19,
+                18
+              ],
+              "values": [
+                13.1875,
+                12.4375,
+                11.625,
+                11.5625,
+                11.3125,
+                11.0625,
+                10.875,
+                10.875
+              ],
+              "top2_gap": 0.75,
+              "sampled_value": 13.1875,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                24,
+                13,
+                23,
+                220,
+                16,
+                17,
+                19
+              ],
+              "values": [
+                15.5,
+                10.6875,
+                10.625,
+                10.4375,
+                10.375,
+                10.375,
+                10.3125,
+                10.25
+              ],
+              "top2_gap": 4.8125,
+              "sampled_value": 15.5,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                4,
+                15,
+                36938,
+                1705,
+                17900,
+                15699,
+                38860,
+                11146
+              ],
+              "values": [
+                13.8125,
+                12.9375,
+                10.6875,
+                10.6875,
+                10.5,
+                10.4375,
+                10.4375,
+                10.1875
+              ],
+              "top2_gap": 0.875,
+              "sampled_value": 13.8125,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                220,
+                672,
+                198,
+                318,
+                256,
+                95726,
+                28504,
+                1419
+              ],
+              "values": [
+                8.0625,
+                6.28125,
+                6.09375,
+                5.875,
+                5.8125,
+                5.8125,
+                5.59375,
+                5.5625
+              ],
+              "top2_gap": 1.78125,
+              "sampled_value": 8.0625,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                220,
+                21,
+                16,
+                17,
+                18,
+                24,
+                20,
+                19
+              ],
+              "values": [
+                12.9375,
+                11.375,
+                11.3125,
+                11.0,
+                10.75,
+                10.75,
+                10.5625,
+                10.5625
+              ],
+              "top2_gap": 1.5625,
+              "sampled_value": 12.9375,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                16,
+                17,
+                15,
+                19,
+                18,
+                21,
+                24,
+                20
+              ],
+              "values": [
+                12.25,
+                11.625,
+                11.5,
+                10.9375,
+                10.875,
+                10.8125,
+                10.625,
+                10.375
+              ],
+              "top2_gap": 0.625,
+              "sampled_value": 12.25,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "3920ec405a3c9d3f64ad26a474c3aacfaf356e170039254b8081f9dbc1385f3f",
+          "repeat": 2,
+          "reported_emitted_ids": 8,
+          "output_ids_first8": [
+            220,
+            16,
+            15,
+            15,
+            4,
+            220,
+            220,
+            16
+          ],
+          "first8_match_saved": true,
+          "first_diff_vs_saved_first8_1based": null,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                198,
+                510,
+                16,
+                13,
+                1424,
+                6332,
+                393
+              ],
+              "values": [
+                6.71875,
+                5.5625,
+                5.15625,
+                4.875,
+                4.8125,
+                4.65625,
+                4.59375,
+                4.46875
+              ],
+              "top2_gap": 1.15625,
+              "sampled_value": 6.71875,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                16,
+                17,
+                15,
+                18,
+                21,
+                19,
+                20,
+                24
+              ],
+              "values": [
+                11.1875,
+                10.625,
+                10.375,
+                10.3125,
+                10.125,
+                10.0625,
+                9.6875,
+                9.4375
+              ],
+              "top2_gap": 0.5625,
+              "sampled_value": 11.1875,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                24,
+                23,
+                20,
+                13,
+                21,
+                17,
+                16
+              ],
+              "values": [
+                13.25,
+                12.75,
+                11.75,
+                11.5,
+                11.4375,
+                11.25,
+                11.1875,
+                11.125
+              ],
+              "top2_gap": 0.5,
+              "sampled_value": 13.25,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                220,
+                24,
+                16,
+                23,
+                1705,
+                20
+              ],
+              "values": [
+                15.625,
+                10.875,
+                10.5,
+                10.3125,
+                10.3125,
+                10.1875,
+                10.1875,
+                10.0625
+              ],
+              "top2_gap": 4.75,
+              "sampled_value": 15.625,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                4,
+                15,
+                1705,
+                3845,
+                17900,
+                11146,
+                38860,
+                15699
+              ],
+              "values": [
+                12.375,
+                12.25,
+                10.375,
+                10.375,
+                10.1875,
+                10.0625,
+                9.8125,
+                9.8125
+              ],
+              "top2_gap": 0.125,
+              "sampled_value": 12.375,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                220,
+                198,
+                672,
+                95726,
+                92,
+                318,
+                256,
+                5722
+              ],
+              "values": [
+                8.125,
+                6.375,
+                6.28125,
+                6.03125,
+                5.90625,
+                5.78125,
+                5.75,
+                5.625
+              ],
+              "top2_gap": 1.75,
+              "sampled_value": 8.125,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                220,
+                16,
+                17,
+                21,
+                19,
+                18,
+                20,
+                24
+              ],
+              "values": [
+                12.875,
+                11.25,
+                11.125,
+                11.0625,
+                10.75,
+                10.6875,
+                10.625,
+                10.4375
+              ],
+              "top2_gap": 1.625,
+              "sampled_value": 12.875,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                16,
+                17,
+                15,
+                18,
+                19,
+                21,
+                24,
+                20
+              ],
+              "values": [
+                12.4375,
+                11.875,
+                11.75,
+                11.25,
+                11.125,
+                10.9375,
+                10.75,
+                10.625
+              ],
+              "top2_gap": 0.5625,
+              "sampled_value": 12.4375,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "2a46285bf460cf6b1c20e9c4f066e63d80f871b5ff540262506158702b6d5b27",
+          "repeat": 1,
+          "reported_emitted_ids": 8,
+          "output_ids_first8": [
+            220,
+            16,
+            13,
+            220,
+            16,
+            13,
+            220,
+            16
+          ],
+          "first8_match_saved": true,
+          "first_diff_vs_saved_first8_1based": null,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                271,
+                197,
+                641,
+                1116,
+                1358,
+                696,
+                672
+              ],
+              "values": [
+                9.875,
+                9.3125,
+                8.5625,
+                8.25,
+                8.0,
+                7.8125,
+                7.65625,
+                7.46875
+              ],
+              "top2_gap": 0.5625,
+              "sampled_value": 9.875,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                16,
+                3782,
+                15,
+                17,
+                131,
+                612,
+                6234,
+                676
+              ],
+              "values": [
+                13.0,
+                12.6875,
+                12.1875,
+                11.8125,
+                11.6875,
+                11.5625,
+                11.5,
+                11.4375
+              ],
+              "top2_gap": 0.3125,
+              "sampled_value": 13.0,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                13,
+                15,
+                20,
+                16,
+                11,
+                17,
+                24,
+                18
+              ],
+              "values": [
+                13.875,
+                13.6875,
+                12.25,
+                11.875,
+                11.8125,
+                11.8125,
+                11.75,
+                11.625
+              ],
+              "top2_gap": 0.1875,
+              "sampled_value": 13.875,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                220,
+                2972,
+                198,
+                16,
+                17,
+                561,
+                271,
+                15
+              ],
+              "values": [
+                11.6875,
+                11.125,
+                10.625,
+                10.375,
+                10.1875,
+                10.1875,
+                10.125,
+                10.125
+              ],
+              "top2_gap": 0.5625,
+              "sampled_value": 11.6875,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                16,
+                17,
+                15,
+                18,
+                220,
+                19,
+                20,
+                2972
+              ],
+              "values": [
+                14.375,
+                13.875,
+                13.25,
+                13.0625,
+                12.6875,
+                12.5,
+                12.25,
+                12.1875
+              ],
+              "top2_gap": 0.5,
+              "sampled_value": 14.375,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                13,
+                15,
+                20,
+                24,
+                17,
+                18,
+                16,
+                220
+              ],
+              "values": [
+                16.875,
+                14.9375,
+                13.625,
+                13.4375,
+                13.4375,
+                13.375,
+                13.3125,
+                13.25
+              ],
+              "top2_gap": 1.9375,
+              "sampled_value": 16.875,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                220,
+                198,
+                271,
+                16,
+                561,
+                695,
+                318,
+                17
+              ],
+              "values": [
+                15.875,
+                13.25,
+                12.5,
+                11.8125,
+                11.5,
+                11.4375,
+                11.25,
+                10.9375
+              ],
+              "top2_gap": 2.625,
+              "sampled_value": 15.875,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                16,
+                17,
+                15,
+                18,
+                19,
+                20,
+                220,
+                21
+              ],
+              "values": [
+                17.0,
+                14.125,
+                13.1875,
+                13.0625,
+                12.875,
+                12.625,
+                12.4375,
+                12.125
+              ],
+              "top2_gap": 2.875,
+              "sampled_value": 17.0,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "2a46285bf460cf6b1c20e9c4f066e63d80f871b5ff540262506158702b6d5b27",
+          "repeat": 2,
+          "reported_emitted_ids": 8,
+          "output_ids_first8": [
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "first8_match_saved": false,
+          "first_diff_vs_saved_first8_1based": 3,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                271,
+                197,
+                641,
+                1358,
+                1116,
+                696,
+                672
+              ],
+              "values": [
+                10.0,
+                9.625,
+                8.75,
+                8.3125,
+                8.1875,
+                8.125,
+                7.65625,
+                7.5625
+              ],
+              "top2_gap": 0.375,
+              "sampled_value": 10.0,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                16,
+                15,
+                17,
+                131,
+                3782,
+                18,
+                24,
+                21
+              ],
+              "values": [
+                12.0,
+                11.9375,
+                11.5,
+                11.25,
+                11.0,
+                10.625,
+                10.625,
+                10.5625
+              ],
+              "top2_gap": 0.0625,
+              "sampled_value": 12.0,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                24,
+                20,
+                17,
+                18,
+                16,
+                220
+              ],
+              "values": [
+                13.25,
+                12.9375,
+                11.9375,
+                11.75,
+                11.75,
+                11.625,
+                11.5625,
+                11.375
+              ],
+              "top2_gap": 0.3125,
+              "sampled_value": 13.25,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                23,
+                16,
+                17,
+                20,
+                220,
+                18
+              ],
+              "values": [
+                13.875,
+                11.125,
+                11.0,
+                11.0,
+                10.875,
+                10.8125,
+                10.75,
+                10.625
+              ],
+              "top2_gap": 2.75,
+              "sampled_value": 13.875,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                4,
+                23,
+                16,
+                17,
+                11,
+                220,
+                24
+              ],
+              "values": [
+                13.1875,
+                11.375,
+                10.5,
+                9.875,
+                9.8125,
+                9.75,
+                9.6875,
+                9.5625
+              ],
+              "top2_gap": 1.8125,
+              "sampled_value": 13.1875,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                198,
+                11,
+                220,
+                197,
+                1705,
+                13,
+                12
+              ],
+              "values": [
+                13.0625,
+                11.125,
+                10.4375,
+                10.4375,
+                10.375,
+                10.25,
+                10.0625,
+                9.75
+              ],
+              "top2_gap": 1.9375,
+              "sampled_value": 13.0625,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                198,
+                220,
+                17,
+                11,
+                13,
+                197
+              ],
+              "values": [
+                14.4375,
+                10.875,
+                10.625,
+                10.4375,
+                10.3125,
+                10.25,
+                10.25,
+                10.125
+              ],
+              "top2_gap": 3.5625,
+              "sampled_value": 14.4375,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                198,
+                197,
+                220,
+                17,
+                11,
+                271
+              ],
+              "values": [
+                15.3125,
+                11.3125,
+                11.0625,
+                10.875,
+                10.375,
+                10.375,
+                10.1875,
+                10.125
+              ],
+              "top2_gap": 4.0,
+              "sampled_value": 15.3125,
+              "input_dtype": "torch.bfloat16",
+              "sampled_in_top8": true
+            }
+          ]
+        }
+      ]
+    },
+    "combined-fp16": {
+      "run_id": "combined-fp16.h0eBFM0s",
+      "raw_sha256": "4ba4adbafb812f623d3eb3c9f980f0cd345d467c4833008766738c516dfa80d7",
+      "source": "raw_global_fp32_logit",
+      "output_budget": 128,
+      "matching_first8_repeats": 4,
+      "comparisons": [
+        {
+          "prompt_sha256": "0802a0207c2f2c83a40c653a7ea6f358de20d9392743fd4165d5a54bcda13205",
+          "repeat": 1,
+          "reported_emitted_ids": 128,
+          "output_ids_first8": [
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "first8_match_saved": true,
+          "first_diff_vs_saved_first8_1based": null,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                510,
+                198,
+                1358,
+                25,
+                12,
+                987,
+                8
+              ],
+              "values": [
+                7.3828125,
+                6.7734375,
+                6.6328125,
+                6.578125,
+                6.3046875,
+                6.15625,
+                6.08984375,
+                6.04296875
+              ],
+              "top2_gap": 0.609375,
+              "sampled_value": 7.3828125,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                16,
+                17,
+                18,
+                15,
+                220,
+                21,
+                20,
+                19
+              ],
+              "values": [
+                11.2421875,
+                11.015625,
+                10.453125,
+                10.3984375,
+                9.8203125,
+                9.7578125,
+                9.7578125,
+                9.640625
+              ],
+              "top2_gap": 0.2265625,
+              "sampled_value": 11.2421875,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                24,
+                17,
+                16,
+                19,
+                20,
+                23
+              ],
+              "values": [
+                13.6484375,
+                12.828125,
+                12.8203125,
+                12.234375,
+                12.0,
+                11.890625,
+                11.8828125,
+                11.75
+              ],
+              "top2_gap": 0.8203125,
+              "sampled_value": 13.6484375,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                16,
+                23,
+                17,
+                19,
+                18,
+                20
+              ],
+              "values": [
+                15.0390625,
+                12.3125,
+                12.3046875,
+                11.734375,
+                11.7109375,
+                11.6484375,
+                11.5,
+                11.4296875
+              ],
+              "top2_gap": 2.7265625,
+              "sampled_value": 15.0390625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                4,
+                23,
+                24,
+                13,
+                16,
+                17,
+                18
+              ],
+              "values": [
+                13.15625,
+                10.5078125,
+                9.484375,
+                9.4375,
+                9.3515625,
+                9.2578125,
+                9.171875,
+                9.1015625
+              ],
+              "top2_gap": 2.6484375,
+              "sampled_value": 13.15625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                1705,
+                4,
+                16,
+                17,
+                220,
+                8
+              ],
+              "values": [
+                12.859375,
+                9.4453125,
+                8.9453125,
+                8.828125,
+                8.7265625,
+                8.703125,
+                8.6171875,
+                8.4609375
+              ],
+              "top2_gap": 3.4140625,
+              "sampled_value": 12.859375,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                17,
+                16,
+                4,
+                18,
+                19,
+                220
+              ],
+              "values": [
+                13.9453125,
+                10.5234375,
+                9.78125,
+                9.6875,
+                9.4765625,
+                9.0546875,
+                9.046875,
+                9.015625
+              ],
+              "top2_gap": 3.421875,
+              "sampled_value": 13.9453125,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                13,
+                17,
+                23,
+                18,
+                19,
+                20
+              ],
+              "values": [
+                14.9375,
+                10.359375,
+                10.28125,
+                10.1875,
+                9.5703125,
+                9.5,
+                9.4140625,
+                9.390625
+              ],
+              "top2_gap": 4.578125,
+              "sampled_value": 14.9375,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "0802a0207c2f2c83a40c653a7ea6f358de20d9392743fd4165d5a54bcda13205",
+          "repeat": 2,
+          "reported_emitted_ids": 128,
+          "output_ids_first8": [
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "first8_match_saved": true,
+          "first_diff_vs_saved_first8_1based": null,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                510,
+                1358,
+                198,
+                25,
+                12,
+                8,
+                3934
+              ],
+              "values": [
+                7.3671875,
+                6.6796875,
+                6.6015625,
+                6.51171875,
+                6.44140625,
+                6.3203125,
+                6.19140625,
+                6.1796875
+              ],
+              "top2_gap": 0.6875,
+              "sampled_value": 7.3671875,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                16,
+                17,
+                18,
+                131,
+                220,
+                15,
+                21,
+                19
+              ],
+              "values": [
+                11.015625,
+                10.8203125,
+                10.125,
+                9.9609375,
+                9.890625,
+                9.53125,
+                9.484375,
+                9.3203125
+              ],
+              "top2_gap": 0.1953125,
+              "sampled_value": 11.015625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                24,
+                23,
+                17,
+                20,
+                16,
+                19
+              ],
+              "values": [
+                12.8984375,
+                12.09375,
+                11.9296875,
+                10.984375,
+                10.9609375,
+                10.890625,
+                10.8125,
+                10.7109375
+              ],
+              "top2_gap": 0.8046875,
+              "sampled_value": 12.8984375,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                13,
+                23,
+                17,
+                20,
+                19,
+                18
+              ],
+              "values": [
+                14.8203125,
+                12.2109375,
+                12.078125,
+                11.7265625,
+                11.640625,
+                11.4921875,
+                11.4921875,
+                11.46875
+              ],
+              "top2_gap": 2.609375,
+              "sampled_value": 14.8203125,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                4,
+                23,
+                13,
+                16,
+                24,
+                17,
+                20
+              ],
+              "values": [
+                13.0625,
+                10.5546875,
+                9.9921875,
+                9.6953125,
+                9.609375,
+                9.5703125,
+                9.5390625,
+                9.46875
+              ],
+              "top2_gap": 2.5078125,
+              "sampled_value": 13.0625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                16,
+                4,
+                17,
+                18,
+                20,
+                220
+              ],
+              "values": [
+                12.6171875,
+                9.21875,
+                8.6328125,
+                8.5859375,
+                8.4765625,
+                8.4296875,
+                8.2890625,
+                8.2578125
+              ],
+              "top2_gap": 3.3984375,
+              "sampled_value": 12.6171875,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                13,
+                17,
+                4,
+                18,
+                20,
+                19
+              ],
+              "values": [
+                13.984375,
+                10.0703125,
+                9.96875,
+                9.65625,
+                9.1171875,
+                8.9765625,
+                8.8984375,
+                8.84375
+              ],
+              "top2_gap": 3.9140625,
+              "sampled_value": 13.984375,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                13,
+                17,
+                18,
+                23,
+                20,
+                19
+              ],
+              "values": [
+                14.7265625,
+                10.3515625,
+                10.078125,
+                10.0625,
+                9.625,
+                9.5390625,
+                9.5,
+                9.46875
+              ],
+              "top2_gap": 4.375,
+              "sampled_value": 14.7265625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "3920ec405a3c9d3f64ad26a474c3aacfaf356e170039254b8081f9dbc1385f3f",
+          "repeat": 1,
+          "reported_emitted_ids": 128,
+          "output_ids_first8": [
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "first8_match_saved": true,
+          "first_diff_vs_saved_first8_1based": null,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                198,
+                16,
+                13,
+                510,
+                1087,
+                2271,
+                393
+              ],
+              "values": [
+                6.55859375,
+                5.66796875,
+                5.3046875,
+                5.09765625,
+                4.98828125,
+                4.7734375,
+                4.6171875,
+                4.55078125
+              ],
+              "top2_gap": 0.890625,
+              "sampled_value": 6.55859375,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                16,
+                17,
+                18,
+                19,
+                15,
+                21,
+                20,
+                220
+              ],
+              "values": [
+                11.125,
+                10.5625,
+                10.28125,
+                10.1015625,
+                10.078125,
+                10.0,
+                9.7890625,
+                9.3984375
+              ],
+              "top2_gap": 0.5625,
+              "sampled_value": 11.125,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                24,
+                23,
+                20,
+                13,
+                17,
+                21,
+                19
+              ],
+              "values": [
+                12.921875,
+                12.7890625,
+                11.890625,
+                11.4921875,
+                11.2890625,
+                11.0078125,
+                10.9921875,
+                10.90625
+              ],
+              "top2_gap": 0.1328125,
+              "sampled_value": 12.921875,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                220,
+                13,
+                16,
+                24,
+                4,
+                23,
+                20
+              ],
+              "values": [
+                14.9140625,
+                10.5859375,
+                10.5859375,
+                10.5625,
+                10.46875,
+                10.2109375,
+                10.0546875,
+                9.9609375
+              ],
+              "top2_gap": 4.328125,
+              "sampled_value": 14.9140625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                4,
+                17900,
+                3845,
+                1705,
+                38860,
+                220,
+                36938
+              ],
+              "values": [
+                14.2578125,
+                12.46875,
+                10.8515625,
+                10.7421875,
+                10.6875,
+                10.5234375,
+                10.46875,
+                10.453125
+              ],
+              "top2_gap": 1.7890625,
+              "sampled_value": 14.2578125,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                1705,
+                220,
+                18,
+                4,
+                36250,
+                13,
+                16
+              ],
+              "values": [
+                12.578125,
+                9.6328125,
+                9.046875,
+                8.71875,
+                8.6171875,
+                8.4296875,
+                8.3828125,
+                8.3515625
+              ],
+              "top2_gap": 2.9453125,
+              "sampled_value": 12.578125,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                220,
+                17,
+                16,
+                18,
+                4,
+                20,
+                19
+              ],
+              "values": [
+                13.2265625,
+                8.8984375,
+                8.8984375,
+                8.8515625,
+                8.6171875,
+                8.578125,
+                8.328125,
+                8.2421875
+              ],
+              "top2_gap": 4.328125,
+              "sampled_value": 13.2265625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                220,
+                17,
+                18,
+                19,
+                13,
+                20
+              ],
+              "values": [
+                13.0078125,
+                8.7109375,
+                8.609375,
+                8.5859375,
+                8.578125,
+                8.265625,
+                8.09375,
+                8.078125
+              ],
+              "top2_gap": 4.296875,
+              "sampled_value": 13.0078125,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "3920ec405a3c9d3f64ad26a474c3aacfaf356e170039254b8081f9dbc1385f3f",
+          "repeat": 2,
+          "reported_emitted_ids": 128,
+          "output_ids_first8": [
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "first8_match_saved": true,
+          "first_diff_vs_saved_first8_1based": null,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                198,
+                16,
+                13,
+                510,
+                12,
+                393,
+                1087
+              ],
+              "values": [
+                6.6640625,
+                5.6484375,
+                5.08984375,
+                5.0859375,
+                5.01171875,
+                4.86328125,
+                4.69921875,
+                4.6640625
+              ],
+              "top2_gap": 1.015625,
+              "sampled_value": 6.6640625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                16,
+                17,
+                15,
+                18,
+                19,
+                21,
+                20,
+                220
+              ],
+              "values": [
+                11.09375,
+                10.7265625,
+                10.453125,
+                10.3046875,
+                10.0546875,
+                9.96875,
+                9.75,
+                9.703125
+              ],
+              "top2_gap": 0.3671875,
+              "sampled_value": 11.09375,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                24,
+                23,
+                20,
+                13,
+                21,
+                16,
+                17
+              ],
+              "values": [
+                13.1015625,
+                13.0078125,
+                11.8671875,
+                11.6640625,
+                11.375,
+                11.3671875,
+                11.171875,
+                11.1171875
+              ],
+              "top2_gap": 0.09375,
+              "sampled_value": 13.1015625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                20,
+                24,
+                23,
+                13,
+                220,
+                19
+              ],
+              "values": [
+                14.875,
+                11.09375,
+                11.0234375,
+                10.9453125,
+                10.921875,
+                10.8671875,
+                10.7109375,
+                10.7109375
+              ],
+              "top2_gap": 3.78125,
+              "sampled_value": 14.875,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                4,
+                220,
+                100748,
+                38860,
+                95840,
+                39603,
+                36938
+              ],
+              "values": [
+                12.71875,
+                11.1796875,
+                9.9296875,
+                9.796875,
+                9.4296875,
+                9.390625,
+                9.1953125,
+                9.171875
+              ],
+              "top2_gap": 1.5390625,
+              "sampled_value": 12.71875,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                220,
+                1705,
+                18,
+                16,
+                13,
+                17,
+                4
+              ],
+              "values": [
+                12.1640625,
+                8.7265625,
+                8.4765625,
+                8.3359375,
+                8.25,
+                8.1640625,
+                8.15625,
+                8.0
+              ],
+              "top2_gap": 3.4375,
+              "sampled_value": 12.1640625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                220,
+                16,
+                17,
+                13,
+                18,
+                4,
+                20
+              ],
+              "values": [
+                12.7265625,
+                8.59375,
+                8.5859375,
+                8.453125,
+                8.2265625,
+                8.1953125,
+                8.09375,
+                8.0234375
+              ],
+              "top2_gap": 4.1328125,
+              "sampled_value": 12.7265625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                17,
+                18,
+                220,
+                13,
+                19,
+                24
+              ],
+              "values": [
+                13.6484375,
+                9.1328125,
+                8.984375,
+                8.7578125,
+                8.609375,
+                8.5,
+                8.375,
+                8.2734375
+              ],
+              "top2_gap": 4.515625,
+              "sampled_value": 13.6484375,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "2a46285bf460cf6b1c20e9c4f066e63d80f871b5ff540262506158702b6d5b27",
+          "repeat": 1,
+          "reported_emitted_ids": 128,
+          "output_ids_first8": [
+            220,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "first8_match_saved": false,
+          "first_diff_vs_saved_first8_1based": 2,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                271,
+                197,
+                641,
+                1358,
+                248046,
+                1116,
+                248069
+              ],
+              "values": [
+                9.6015625,
+                9.4375,
+                8.4296875,
+                8.0703125,
+                8.0390625,
+                7.77734375,
+                7.66796875,
+                7.60546875
+              ],
+              "top2_gap": 0.1640625,
+              "sampled_value": 9.6015625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                18,
+                248068,
+                1470,
+                130055,
+                17,
+                612
+              ],
+              "values": [
+                13.46875,
+                13.1875,
+                12.1640625,
+                11.90625,
+                11.3359375,
+                11.1640625,
+                11.0859375,
+                11.0546875
+              ],
+              "top2_gap": 0.28125,
+              "sampled_value": 13.46875,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                11,
+                220,
+                16,
+                198,
+                6,
+                17
+              ],
+              "values": [
+                13.4453125,
+                12.6875,
+                12.203125,
+                12.0078125,
+                11.5546875,
+                11.15625,
+                10.7734375,
+                10.7578125
+              ],
+              "top2_gap": 0.7578125,
+              "sampled_value": 13.4453125,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                16,
+                17,
+                25,
+                23,
+                18,
+                198
+              ],
+              "values": [
+                13.2578125,
+                11.1953125,
+                11.0390625,
+                10.84375,
+                10.7890625,
+                10.71875,
+                10.65625,
+                10.3671875
+              ],
+              "top2_gap": 2.0625,
+              "sampled_value": 13.2578125,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                198,
+                16,
+                220,
+                11,
+                17,
+                12
+              ],
+              "values": [
+                12.5546875,
+                9.7421875,
+                9.578125,
+                9.5078125,
+                9.4921875,
+                9.328125,
+                9.078125,
+                9.0703125
+              ],
+              "top2_gap": 2.8125,
+              "sampled_value": 12.5546875,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                198,
+                17,
+                11,
+                220,
+                13,
+                18
+              ],
+              "values": [
+                14.765625,
+                10.796875,
+                10.359375,
+                10.1328125,
+                10.0078125,
+                9.625,
+                9.3828125,
+                9.171875
+              ],
+              "top2_gap": 3.96875,
+              "sampled_value": 14.765625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                198,
+                17,
+                220,
+                11,
+                24,
+                18
+              ],
+              "values": [
+                15.796875,
+                11.2578125,
+                10.5625,
+                10.53125,
+                9.9140625,
+                9.7578125,
+                9.5078125,
+                9.5078125
+              ],
+              "top2_gap": 4.5390625,
+              "sampled_value": 15.796875,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                17,
+                198,
+                220,
+                18,
+                20,
+                24
+              ],
+              "values": [
+                16.234375,
+                11.59375,
+                10.71875,
+                10.125,
+                9.828125,
+                9.796875,
+                9.7890625,
+                9.6796875
+              ],
+              "top2_gap": 4.640625,
+              "sampled_value": 16.234375,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "2a46285bf460cf6b1c20e9c4f066e63d80f871b5ff540262506158702b6d5b27",
+          "repeat": 2,
+          "reported_emitted_ids": 128,
+          "output_ids_first8": [
+            271,
+            623,
+            279,
+            6157,
+            314,
+            279,
+            3766,
+            2450
+          ],
+          "first8_match_saved": false,
+          "first_diff_vs_saved_first8_1based": 1,
+          "steps_first8": [
+            {
+              "top_ids": [
+                271,
+                220,
+                197,
+                641,
+                1358,
+                248046,
+                672,
+                696
+              ],
+              "values": [
+                9.515625,
+                9.3515625,
+                8.4453125,
+                8.015625,
+                7.9609375,
+                7.875,
+                7.640625,
+                7.3671875
+              ],
+              "top2_gap": 0.1640625,
+              "sampled_value": 9.515625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                623,
+                2,
+                760,
+                550,
+                15666,
+                197,
+                13,
+                16
+              ],
+              "values": [
+                10.734375,
+                9.9921875,
+                9.84375,
+                9.671875,
+                9.546875,
+                9.5,
+                9.2421875,
+                9.2109375
+              ],
+              "top2_gap": 0.7421875,
+              "sampled_value": 10.734375,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                279,
+                975,
+                411,
+                79400,
+                220,
+                264,
+                10135,
+                7417
+              ],
+              "values": [
+                13.4375,
+                12.609375,
+                11.7265625,
+                11.65625,
+                11.3671875,
+                11.2734375,
+                11.2578125,
+                11.125
+              ],
+              "top2_gap": 0.828125,
+              "sampled_value": 13.4375,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                6157,
+                1105,
+                198,
+                7873,
+                8427,
+                2193,
+                4257,
+                21621
+              ],
+              "values": [
+                15.5859375,
+                13.6875,
+                13.2421875,
+                13.125,
+                12.9296875,
+                12.75,
+                12.5625,
+                12.3671875
+              ],
+              "top2_gap": 1.8984375,
+              "sampled_value": 15.5859375,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                314,
+                321,
+                11,
+                3559,
+                9956,
+                198,
+                3294,
+                364
+              ],
+              "values": [
+                19.796875,
+                14.0625,
+                12.3515625,
+                11.921875,
+                11.03125,
+                10.8984375,
+                10.8828125,
+                10.734375
+              ],
+              "top2_gap": 5.734375,
+              "sampled_value": 19.796875,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                279,
+                2972,
+                3790,
+                1510,
+                411,
+                62281,
+                264,
+                23016
+              ],
+              "values": [
+                15.328125,
+                13.9921875,
+                13.9375,
+                13.625,
+                13.234375,
+                13.1953125,
+                13.15625,
+                13.125
+              ],
+              "top2_gap": 1.3359375,
+              "sampled_value": 15.328125,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                3766,
+                34780,
+                2574,
+                2450,
+                1746,
+                23016,
+                10649,
+                2678
+              ],
+              "values": [
+                16.265625,
+                13.046875,
+                12.9609375,
+                12.9375,
+                12.8984375,
+                12.75,
+                12.7265625,
+                12.46875
+              ],
+              "top2_gap": 3.21875,
+              "sampled_value": 16.265625,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            },
+            {
+              "top_ids": [
+                2450,
+                1414,
+                2981,
+                1970,
+                6891,
+                10597,
+                2128,
+                1105
+              ],
+              "values": [
+                15.4375,
+                14.4921875,
+                14.140625,
+                13.9765625,
+                13.8828125,
+                13.796875,
+                13.296875,
+                13.2265625
+              ],
+              "top2_gap": 0.9453125,
+              "sampled_value": 15.4375,
+              "input_dtype": "torch.float16",
+              "sampled_in_top8": true
+            }
+          ]
+        }
+      ]
+    },
+    "ref-ar": {
+      "run_id": "ref-ar.bPerNOGO",
+      "raw_sha256": "45ee5510da3b8c20e9186840e9be4d00bcf274c777341706b923283432218b31",
+      "source": "vllm_logprob",
+      "output_budget": 8,
+      "matching_first8_repeats": 3,
+      "comparisons": [
+        {
+          "prompt_sha256": "0802a0207c2f2c83a40c653a7ea6f358de20d9392743fd4165d5a54bcda13205",
+          "repeat": 1,
+          "reported_emitted_ids": 8,
+          "output_ids_first8": [
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "first8_match_saved": true,
+          "first_diff_vs_saved_first8_1based": null,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                510,
+                198,
+                1358,
+                25,
+                12,
+                271,
+                987
+              ],
+              "values": [
+                -6.9346489906311035,
+                -7.2198052406311035,
+                -7.3408989906311035,
+                -7.5166802406311035,
+                -7.7276177406311035,
+                -7.9971489906311035,
+                -8.016679763793945,
+                -8.172929763793945
+              ],
+              "top2_gap": 0.28515625,
+              "sampled_value": -6.9346489906311035
+            },
+            {
+              "top_ids": [
+                16,
+                17,
+                220,
+                18,
+                15,
+                21,
+                19,
+                20
+              ],
+              "values": [
+                -2.973362684249878,
+                -3.168675184249878,
+                -3.496800184249878,
+                -3.965550184249878,
+                -4.238987922668457,
+                -4.434300422668457,
+                -4.692112922668457,
+                -4.871800422668457
+              ],
+              "top2_gap": 0.1953125,
+              "sampled_value": -2.973362684249878
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                24,
+                23,
+                16,
+                17,
+                20,
+                19
+              ],
+              "values": [
+                -2.294752836227417,
+                -2.771315336227417,
+                -3.255690336227417,
+                -3.732252836227417,
+                -3.966627836227417,
+                -4.021315574645996,
+                -4.052565574645996,
+                -4.263503074645996
+              ],
+              "top2_gap": 0.4765625,
+              "sampled_value": -2.294752836227417
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                16,
+                19,
+                20,
+                23,
+                17,
+                18
+              ],
+              "values": [
+                -0.9304813146591187,
+                -3.633606433868408,
+                -3.961731433868408,
+                -4.422668933868408,
+                -4.422668933868408,
+                -4.438293933868408,
+                -4.453918933868408,
+                -4.461731433868408
+              ],
+              "top2_gap": 2.7031251192092896,
+              "sampled_value": -0.9304813146591187
+            },
+            {
+              "top_ids": [
+                15,
+                4,
+                13,
+                23,
+                24,
+                16,
+                220,
+                17
+              ],
+              "values": [
+                -1.6845356225967407,
+                -4.372035503387451,
+                -4.739223003387451,
+                -5.301723003387451,
+                -5.497035503387451,
+                -5.504848003387451,
+                -5.590785503387451,
+                -5.723598003387451
+              ],
+              "top2_gap": 2.6874998807907104,
+              "sampled_value": -1.6845356225967407
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                4,
+                8,
+                16,
+                17,
+                12,
+                11
+              ],
+              "values": [
+                -1.8376578092575073,
+                -4.986095428466797,
+                -5.704845428466797,
+                -5.751720428466797,
+                -5.767345428466797,
+                -5.861095428466797,
+                -5.892345428466797,
+                -5.962657928466797
+              ],
+              "top2_gap": 3.1484376192092896,
+              "sampled_value": -1.8376578092575073
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                13,
+                17,
+                4,
+                18,
+                20,
+                19
+              ],
+              "values": [
+                -0.9012879133224487,
+                -4.612225532531738,
+                -4.815350532531738,
+                -5.096600532531738,
+                -5.729413032531738,
+                -5.768475532531738,
+                -5.948163032531738,
+                -6.041913032531738
+              ],
+              "top2_gap": 3.7109376192092896,
+              "sampled_value": -0.9012879133224487
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                17,
+                13,
+                20,
+                18,
+                23,
+                19
+              ],
+              "values": [
+                -0.6418254375457764,
+                -4.8293256759643555,
+                -5.1965131759643555,
+                -5.5715131759643555,
+                -5.6652631759643555,
+                -5.7433881759643555,
+                -5.7746381759643555,
+                -5.8918256759643555
+              ],
+              "top2_gap": 4.187500238418579,
+              "sampled_value": -0.6418254375457764
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "0802a0207c2f2c83a40c653a7ea6f358de20d9392743fd4165d5a54bcda13205",
+          "repeat": 2,
+          "reported_emitted_ids": 8,
+          "output_ids_first8": [
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "first8_match_saved": true,
+          "first_diff_vs_saved_first8_1based": null,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                510,
+                198,
+                1358,
+                25,
+                12,
+                8,
+                11
+              ],
+              "values": [
+                -6.865358829498291,
+                -7.197390079498291,
+                -7.420046329498291,
+                -7.509890079498291,
+                -7.869265079498291,
+                -8.115358352661133,
+                -8.170045852661133,
+                -8.232545852661133
+              ],
+              "top2_gap": 0.33203125,
+              "sampled_value": -6.865358829498291
+            },
+            {
+              "top_ids": [
+                16,
+                220,
+                17,
+                15,
+                18,
+                21,
+                19,
+                20
+              ],
+              "values": [
+                -3.6554579734802246,
+                -3.8820204734802246,
+                -3.9523329734802246,
+                -4.444520473480225,
+                -4.514832973480225,
+                -4.952332973480225,
+                -5.147645473480225,
+                -5.217957973480225
+              ],
+              "top2_gap": 0.2265625,
+              "sampled_value": -3.6554579734802246
+            },
+            {
+              "top_ids": [
+                15,
+                24,
+                13,
+                17,
+                16,
+                23,
+                19,
+                20
+              ],
+              "values": [
+                -1.7993429899215698,
+                -2.5415306091308594,
+                -2.6509056091308594,
+                -3.4165306091308594,
+                -3.5024681091308594,
+                -3.5649681091308594,
+                -3.6821556091308594,
+                -3.6977806091308594
+              ],
+              "top2_gap": 0.7421876192092896,
+              "sampled_value": -1.7993429899215698
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                16,
+                17,
+                18,
+                19,
+                20,
+                23
+              ],
+              "values": [
+                -1.068577766418457,
+                -3.662327766418457,
+                -3.763890266418457,
+                -4.224827766418457,
+                -4.232640266418457,
+                -4.263890266418457,
+                -4.365452766418457,
+                -4.388890266418457
+              ],
+              "top2_gap": 2.59375,
+              "sampled_value": -1.068577766418457
+            },
+            {
+              "top_ids": [
+                15,
+                4,
+                23,
+                24,
+                17,
+                16,
+                18,
+                13
+              ],
+              "values": [
+                -1.6715927124023438,
+                -4.015342712402344,
+                -4.796592712402344,
+                -4.968467712402344,
+                -5.062217712402344,
+                -5.070030212402344,
+                -5.077842712402344,
+                -5.085655212402344
+              ],
+              "top2_gap": 2.34375,
+              "sampled_value": -1.6715927124023438
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                12,
+                220,
+                4,
+                17,
+                16,
+                18
+              ],
+              "values": [
+                -1.9188339710235596,
+                -5.1844587326049805,
+                -5.6610212326049805,
+                -5.6766462326049805,
+                -5.7860212326049805,
+                -5.8172712326049805,
+                -5.9032087326049805,
+                -6.1453962326049805
+              ],
+              "top2_gap": 3.265624761581421,
+              "sampled_value": -1.9188339710235596
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                13,
+                17,
+                4,
+                18,
+                14,
+                20
+              ],
+              "values": [
+                -0.9303159117698669,
+                -4.656878471374512,
+                -4.727190971374512,
+                -4.922503471374512,
+                -5.508440971374512,
+                -5.664690971374512,
+                -5.836565971374512,
+                -5.875628471374512
+              ],
+              "top2_gap": 3.7265625596046448,
+              "sampled_value": -0.9303159117698669
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                13,
+                17,
+                4,
+                20,
+                18,
+                23
+              ],
+              "values": [
+                -0.7661786675453186,
+                -5.313053607940674,
+                -5.523991107940674,
+                -5.570866107940674,
+                -5.734928607940674,
+                -5.969303607940674,
+                -6.008366107940674,
+                -6.008366107940674
+              ],
+              "top2_gap": 4.546874940395355,
+              "sampled_value": -0.7661786675453186
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "3920ec405a3c9d3f64ad26a474c3aacfaf356e170039254b8081f9dbc1385f3f",
+          "repeat": 1,
+          "reported_emitted_ids": 8,
+          "output_ids_first8": [
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "first8_match_saved": false,
+          "first_diff_vs_saved_first8_1based": 5,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                198,
+                16,
+                510,
+                13,
+                10393,
+                3338,
+                2345
+              ],
+              "values": [
+                -7.183832168579102,
+                -7.918207168579102,
+                -8.312738418579102,
+                -8.328363418579102,
+                -8.496332168579102,
+                -8.597894668579102,
+                -8.679925918579102,
+                -8.695550918579102
+              ],
+              "top2_gap": 0.734375,
+              "sampled_value": -7.183832168579102
+            },
+            {
+              "top_ids": [
+                16,
+                17,
+                18,
+                15,
+                21,
+                19,
+                20,
+                22
+              ],
+              "values": [
+                -3.6337780952453613,
+                -4.110340595245361,
+                -4.149403095245361,
+                -4.602528095245361,
+                -4.625965595245361,
+                -4.688465595245361,
+                -4.961903095245361,
+                -5.313465595245361
+              ],
+              "top2_gap": 0.4765625,
+              "sampled_value": -3.6337780952453613
+            },
+            {
+              "top_ids": [
+                15,
+                24,
+                23,
+                20,
+                13,
+                21,
+                17,
+                19
+              ],
+              "values": [
+                -1.6501944065093994,
+                -1.9548819065093994,
+                -2.8923819065093994,
+                -3.2361319065093994,
+                -3.6658194065093994,
+                -3.6736319065093994,
+                -3.7517569065093994,
+                -3.8533194065093994
+              ],
+              "top2_gap": 0.3046875,
+              "sampled_value": -1.6501944065093994
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                220,
+                23,
+                16,
+                24,
+                1705,
+                12
+              ],
+              "values": [
+                -0.21383388340473175,
+                -5.409146308898926,
+                -5.534146308898926,
+                -5.956021308898926,
+                -5.971646308898926,
+                -6.127896308898926,
+                -6.151333808898926,
+                -6.182583808898926
+              ],
+              "top2_gap": 5.195312425494194,
+              "sampled_value": -0.21383388340473175
+            },
+            {
+              "top_ids": [
+                15,
+                4,
+                39603,
+                38860,
+                95880,
+                220,
+                36250,
+                13948
+              ],
+              "values": [
+                -2.0148000717163086,
+                -2.2804250717163086,
+                -3.8741750717163086,
+                -4.296050071716309,
+                -4.686675071716309,
+                -4.702300071716309,
+                -4.702300071716309,
+                -4.741362571716309
+              ],
+              "top2_gap": 0.265625,
+              "sampled_value": -2.0148000717163086
+            },
+            {
+              "top_ids": [
+                15,
+                220,
+                13,
+                16,
+                1705,
+                18,
+                17,
+                12
+              ],
+              "values": [
+                -1.613722562789917,
+                -5.105910301208496,
+                -5.293410301208496,
+                -5.363722801208496,
+                -5.496535301208496,
+                -5.574660301208496,
+                -5.691847801208496,
+                -5.699660301208496
+              ],
+              "top2_gap": 3.492187738418579,
+              "sampled_value": -1.613722562789917
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                17,
+                18,
+                4,
+                220,
+                20,
+                13
+              ],
+              "values": [
+                -0.9302029013633728,
+                -5.203640460968018,
+                -5.242702960968018,
+                -5.609890460968018,
+                -5.836452960968018,
+                -5.867702960968018,
+                -5.875515460968018,
+                -5.938015460968018
+              ],
+              "top2_gap": 4.273437559604645,
+              "sampled_value": -0.9302029013633728
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                220,
+                17,
+                18,
+                20,
+                19,
+                24
+              ],
+              "values": [
+                -1.1079883575439453,
+                -5.248613357543945,
+                -5.451738357543945,
+                -5.490800857543945,
+                -5.631425857543945,
+                -5.928300857543945,
+                -5.975175857543945,
+                -6.022050857543945
+              ],
+              "top2_gap": 4.140625,
+              "sampled_value": -1.1079883575439453
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "3920ec405a3c9d3f64ad26a474c3aacfaf356e170039254b8081f9dbc1385f3f",
+          "repeat": 2,
+          "reported_emitted_ids": 8,
+          "output_ids_first8": [
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "first8_match_saved": false,
+          "first_diff_vs_saved_first8_1based": 5,
+          "steps_first8": [
+            {
+              "top_ids": [
+                220,
+                13,
+                198,
+                510,
+                1450,
+                16,
+                9616,
+                1535
+              ],
+              "values": [
+                -6.634780406951904,
+                -8.154312133789062,
+                -8.244155883789062,
+                -8.326187133789062,
+                -8.537124633789062,
+                -8.767593383789062,
+                -8.794937133789062,
+                -8.806655883789062
+              ],
+              "top2_gap": 1.5195317268371582,
+              "sampled_value": -6.634780406951904
+            },
+            {
+              "top_ids": [
+                16,
+                18,
+                17,
+                19,
+                21,
+                15,
+                20,
+                220
+              ],
+              "values": [
+                -3.3693861961364746,
+                -3.7209486961364746,
+                -3.8615736961364746,
+                -4.361573696136475,
+                -4.377198696136475,
+                -4.455323696136475,
+                -4.478761196136475,
+                -4.619386196136475
+              ],
+              "top2_gap": 0.3515625,
+              "sampled_value": -3.3693861961364746
+            },
+            {
+              "top_ids": [
+                15,
+                24,
+                23,
+                20,
+                13,
+                18,
+                21,
+                17
+              ],
+              "values": [
+                -1.5644161701202393,
+                -2.1425411701202393,
+                -3.0878536701202393,
+                -3.1347286701202393,
+                -3.4862911701202393,
+                -3.6269161701202393,
+                -3.6269161701202393,
+                -3.8144161701202393
+              ],
+              "top2_gap": 0.578125,
+              "sampled_value": -1.5644161701202393
+            },
+            {
+              "top_ids": [
+                15,
+                13,
+                220,
+                24,
+                16,
+                23,
+                17,
+                4
+              ],
+              "values": [
+                -0.2929035723209381,
+                -4.800715923309326,
+                -4.972590923309326,
+                -5.449153423309326,
+                -5.456965923309326,
+                -5.542903423309326,
+                -5.581965923309326,
+                -5.597590923309326
+              ],
+              "top2_gap": 4.507812350988388,
+              "sampled_value": -0.2929035723209381
+            },
+            {
+              "top_ids": [
+                15,
+                4,
+                220,
+                11146,
+                38860,
+                39603,
+                95880,
+                15699
+              ],
+              "values": [
+                -2.290109872817993,
+                -2.665109872817993,
+                -4.336984634399414,
+                -4.821359634399414,
+                -4.836984634399414,
+                -4.860422134399414,
+                -4.977609634399414,
+                -5.266672134399414
+              ],
+              "top2_gap": 0.375,
+              "sampled_value": -2.290109872817993
+            },
+            {
+              "top_ids": [
+                15,
+                220,
+                1705,
+                13,
+                18,
+                16,
+                4,
+                12
+              ],
+              "values": [
+                -2.120830535888672,
+                -5.277080535888672,
+                -5.456768035888672,
+                -5.698955535888672,
+                -5.902080535888672,
+                -5.917705535888672,
+                -5.980205535888672,
+                -5.988018035888672
+              ],
+              "top2_gap": 3.15625,
+              "sampled_value": -2.120830535888672
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                17,
+                220,
+                18,
+                13,
+                4,
+                20
+              ],
+              "values": [
+                -1.3206771612167358,
+                -5.281614780426025,
+                -5.344114780426025,
+                -5.531614780426025,
+                -5.555052280426025,
+                -5.640989780426025,
+                -5.805052280426025,
+                -5.898802280426025
+              ],
+              "top2_gap": 3.9609376192092896,
+              "sampled_value": -1.3206771612167358
+            },
+            {
+              "top_ids": [
+                15,
+                16,
+                17,
+                18,
+                19,
+                220,
+                24,
+                20
+              ],
+              "values": [
+                -1.093353271484375,
+                -5.413665771484375,
+                -5.546478271484375,
+                -5.632415771484375,
+                -5.921478271484375,
+                -5.983978271484375,
+                -6.015228271484375,
+                -6.069915771484375
+              ],
+              "top2_gap": 4.3203125,
+              "sampled_value": -1.093353271484375
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "2a46285bf460cf6b1c20e9c4f066e63d80f871b5ff540262506158702b6d5b27",
+          "repeat": 1,
+          "reported_emitted_ids": 8,
+          "output_ids_first8": [
+            271,
+            623,
+            279,
+            1105,
+            314,
+            279,
+            3766,
+            1970
+          ],
+          "first8_match_saved": false,
+          "first_diff_vs_saved_first8_1based": 3,
+          "steps_first8": [
+            {
+              "top_ids": [
+                271,
+                220,
+                197,
+                641,
+                1116,
+                1358,
+                672,
+                696
+              ],
+              "values": [
+                -4.201079368591309,
+                -4.224516868591309,
+                -5.201079368591309,
+                -5.310454368591309,
+                -5.701079368591309,
+                -5.708891868591309,
+                -5.896391868591309,
+                -5.990141868591309
+              ],
+              "top2_gap": 0.0234375,
+              "sampled_value": -4.201079368591309
+            },
+            {
+              "top_ids": [
+                623,
+                2,
+                760,
+                197,
+                550,
+                16,
+                248069,
+                9616
+              ],
+              "values": [
+                -4.079970359802246,
+                -4.439345359802246,
+                -4.783095359802246,
+                -5.361220359802246,
+                -5.486220359802246,
+                -5.665907859802246,
+                -5.884657859802246,
+                -5.915907859802246
+              ],
+              "top2_gap": 0.359375,
+              "sampled_value": -4.079970359802246
+            },
+            {
+              "top_ids": [
+                279,
+                975,
+                411,
+                11782,
+                264,
+                10135,
+                220,
+                16198
+              ],
+              "values": [
+                -1.5488662719726562,
+                -2.0488662719726562,
+                -3.2051162719726562,
+                -3.4238662719726562,
+                -3.9707412719726562,
+                -4.119178771972656,
+                -4.220741271972656,
+                -4.400428771972656
+              ],
+              "top2_gap": 0.5,
+              "sampled_value": -1.5488662719726562
+            },
+            {
+              "top_ids": [
+                1105,
+                2574,
+                3766,
+                1510,
+                2614,
+                6157,
+                2193,
+                198
+              ],
+              "values": [
+                -2.1085524559020996,
+                -2.4210524559020996,
+                -2.6944899559020996,
+                -3.1319899559020996,
+                -3.4210524559020996,
+                -3.7101149559020996,
+                -3.7491774559020996,
+                -3.9054274559020996
+              ],
+              "top2_gap": 0.3125,
+              "sampled_value": -2.1085524559020996
+            },
+            {
+              "top_ids": [
+                314,
+                3294,
+                488,
+                1332,
+                3559,
+                1172,
+                7246,
+                11
+              ],
+              "values": [
+                -0.09377827495336533,
+                -3.343778371810913,
+                -4.140653133392334,
+                -4.500028133392334,
+                -5.695340633392334,
+                -6.039090633392334,
+                -6.070340633392334,
+                -6.500028133392334
+              ],
+              "top2_gap": 3.2500000968575478,
+              "sampled_value": -0.09377827495336533
+            },
+            {
+              "top_ids": [
+                279,
+                1510,
+                264,
+                1608,
+                220,
+                411,
+                449,
+                198
+              ],
+              "values": [
+                -1.7128825187683105,
+                -2.0644450187683105,
+                -2.9160075187683105,
+                -3.9081950187683105,
+                -3.9160075187683105,
+                -4.1035075187683105,
+                -4.1660075187683105,
+                -4.9003825187683105
+              ],
+              "top2_gap": 0.3515625,
+              "sampled_value": -1.7128825187683105
+            },
+            {
+              "top_ids": [
+                3766,
+                3294,
+                1510,
+                2574,
+                328,
+                1970,
+                44131,
+                2018
+              ],
+              "values": [
+                -2.4688801765441895,
+                -2.8516926765441895,
+                -3.0079426765441895,
+                -3.5860676765441895,
+                -3.7657551765441895,
+                -3.9454426765441895,
+                -4.2579426765441895,
+                -4.5626301765441895
+              ],
+              "top2_gap": 0.3828125,
+              "sampled_value": -2.4688801765441895
+            },
+            {
+              "top_ids": [
+                1970,
+                2450,
+                1879,
+                1146,
+                8385,
+                1414,
+                41643,
+                2193
+              ],
+              "values": [
+                -0.02701917290687561,
+                -4.534831523895264,
+                -5.292644023895264,
+                -6.159831523895264,
+                -6.691081523895264,
+                -7.362956523895264,
+                -7.902019023895264,
+                -8.159832000732422
+              ],
+              "top2_gap": 4.507812350988388,
+              "sampled_value": -0.02701917290687561
+            }
+          ]
+        },
+        {
+          "prompt_sha256": "2a46285bf460cf6b1c20e9c4f066e63d80f871b5ff540262506158702b6d5b27",
+          "repeat": 2,
+          "reported_emitted_ids": 8,
+          "output_ids_first8": [
+            271,
+            623,
+            975,
+            4105,
+            11,
+            279,
+            1330,
+            513
+          ],
+          "first8_match_saved": true,
+          "first_diff_vs_saved_first8_1based": null,
+          "steps_first8": [
+            {
+              "top_ids": [
+                271,
+                220,
+                197,
+                641,
+                1116,
+                1358,
+                248069,
+                248046
+              ],
+              "values": [
+                -3.907029151916504,
+                -4.157029151916504,
+                -5.032029151916504,
+                -5.274216651916504,
+                -5.664841651916504,
+                -5.750779151916504,
+                -5.766404151916504,
+                -6.039841651916504
+              ],
+              "top2_gap": 0.25,
+              "sampled_value": -3.907029151916504
+            },
+            {
+              "top_ids": [
+                623,
+                2,
+                760,
+                550,
+                3702,
+                1206,
+                15666,
+                1445
+              ],
+              "values": [
+                -3.7817981243133545,
+                -4.211485862731934,
+                -4.563048362731934,
+                -4.750548362731934,
+                -5.234923362731934,
+                -5.328673362731934,
+                -5.391173362731934,
+                -5.398985862731934
+              ],
+              "top2_gap": 0.4296877384185791,
+              "sampled_value": -3.7817981243133545
+            },
+            {
+              "top_ids": [
+                975,
+                279,
+                10135,
+                11782,
+                7417,
+                411,
+                264,
+                220
+              ],
+              "values": [
+                -1.3399430513381958,
+                -1.8165055513381958,
+                -3.1368179321289062,
+                -3.4180679321289062,
+                -3.5352554321289062,
+                -3.5821304321289062,
+                -4.129005432128906,
+                -4.168067932128906
+              ],
+              "top2_gap": 0.4765625,
+              "sampled_value": -1.3399430513381958
+            },
+            {
+              "top_ids": [
+                4105,
+                13211,
+                5493,
+                4886,
+                7247,
+                5306,
+                3665,
+                3543
+              ],
+              "values": [
+                -0.3137279748916626,
+                -2.173102855682373,
+                -3.759040355682373,
+                -3.954352855682373,
+                -4.048102855682373,
+                -4.165290355682373,
+                -4.969977855682373,
+                -5.321540355682373
+              ],
+              "top2_gap": 1.8593748807907104,
+              "sampled_value": -0.3137279748916626
+            },
+            {
+              "top_ids": [
+                11,
+                25,
+                3709,
+                271,
+                198,
+                279,
+                318,
+                353
+              ],
+              "values": [
+                -0.15467172861099243,
+                -3.0374841690063477,
+                -4.576546669006348,
+                -5.060921669006348,
+                -5.334359169006348,
+                -5.459359169006348,
+                -6.451546669006348,
+                -6.592171669006348
+              ],
+              "top2_gap": 2.8828124403953552,
+              "sampled_value": -0.15467172861099243
+            },
+            {
+              "top_ids": [
+                279,
+                413,
+                567,
+                424,
+                488,
+                353,
+                1510,
+                328
+              ],
+              "values": [
+                -1.3174108266830444,
+                -2.856473445892334,
+                -3.051785945892334,
+                -3.645535945892334,
+                -3.715848445892334,
+                -3.747098445892334,
+                -3.786160945892334,
+                -3.833035945892334
+              ],
+              "top2_gap": 1.5390626192092896,
+              "sampled_value": -1.3174108266830444
+            },
+            {
+              "top_ids": [
+                1330,
+                328,
+                3766,
+                3296,
+                2614,
+                1510,
+                3294,
+                3377
+              ],
+              "values": [
+                -3.77477765083313,
+                -4.001339912414551,
+                -4.282589912414551,
+                -4.384152412414551,
+                -4.477902412414551,
+                -4.509152412414551,
+                -4.626339912414551,
+                -4.673214912414551
+              ],
+              "top2_gap": 0.2265622615814209,
+              "sampled_value": -3.77477765083313
+            },
+            {
+              "top_ids": [
+                513,
+                11889,
+                19222,
+                10744,
+                22157,
+                5568,
+                9389,
+                3665
+              ],
+              "values": [
+                -2.434682846069336,
+                -2.856557846069336,
+                -3.778432846069336,
+                -3.950307846069336,
+                -4.090932846069336,
+                -4.497182846069336,
+                -4.551870346069336,
+                -4.590932846069336
+              ],
+              "top2_gap": 0.421875,
+              "sampled_value": -2.434682846069336
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

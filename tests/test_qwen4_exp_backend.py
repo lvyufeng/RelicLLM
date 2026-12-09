@@ -40,7 +40,8 @@ def test_auto_selects_qwen4_exp_for_the_released_root_type(tmp_path):
             "architectures": ["Qwen4ExpForConditionalGeneration"],
         },
     )
-    assert factory.select_backend(EngineArgs(model=str(tmp_path), backend="auto")) == "qwen4_exp"
+    # Explicit platform tests the selector without requiring a local GPU.
+    assert factory.select_backend(EngineArgs(model=str(tmp_path), backend="auto", device="cuda")) == "qwen4_exp"
 
 
 def test_auto_selects_qwen4_exp_from_the_nested_text_config(tmp_path):
@@ -55,7 +56,8 @@ def test_auto_selects_qwen4_exp_from_the_nested_text_config(tmp_path):
             "vision_config": {"model_type": "qwen4_exp_vision"},
         },
     )
-    assert factory.select_backend(EngineArgs(model=str(tmp_path), backend="auto")) == "qwen4_exp"
+    # Explicit platform tests the selector without requiring a local GPU.
+    assert factory.select_backend(EngineArgs(model=str(tmp_path), backend="auto", device="cuda")) == "qwen4_exp"
 
 
 def test_auto_refuses_a_neighbouring_qwen(tmp_path):
@@ -78,7 +80,7 @@ def test_auto_refuses_a_gguf_qwen4_exp(tmp_path):
 
 def test_explicit_qwen4_exp_refuses_a_foreign_checkpoint(tmp_path):
     _write_config(tmp_path, {"model_type": "qwen3_5"})
-    with pytest.raises(UnsupportedFeatureError, match="Qwen3.8-Flash-Next checkpoints only"):
+    with pytest.raises(UnsupportedFeatureError, match="Qwen3.8-Flash-Next and Qwen4-35B-A3B"):
         factory.select_backend(EngineArgs(model=str(tmp_path), backend="qwen4_exp"))
 
 

@@ -154,11 +154,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--kv-cache-dtype",
         default="auto",
         help=(
-            "storage dtype for the attention caches: one of "
-            f"{', '.join(VALID_KV_CACHE_DTYPES)}. 'auto' keeps each "
-            "runtime's own bf16 cache and is the only value any runtime supports today; the others "
-            "are declared so a runtime that can quantize a cache accepts them by name, and are "
-            "refused by name where it cannot"
+            "storage dtype for attention caches, validated by the selected backend: "
+            f"{', '.join(VALID_KV_CACHE_DTYPES)}. Formal Qwen4 SM75 token iteration "
+            "supports experimental fp8/fp8_e4m3 with unit K/V scales; 'auto' honors "
+            "POCKETLLM_QWEN4_KV_FP8 for that runtime and otherwise keeps its default"
         ),
     )
     serve_parser.add_argument("--prefill-chunk-tokens", type=int, default=0)
@@ -348,7 +347,8 @@ def main(argv: list[str] | None = None) -> int:
         # This resolves the backend and refuses an unroutable checkpoint here, in the parent, before
         # any rank is started; a run whose ranks would each fail the same way is worse than one that
         # fails once.
-        select_backend(engine_args)
+        selected = select_backend(engine_args)
+        iteration = selected == "qwen4_exp" and (engine_args.max_batch_size > 1 or engine_args.enable_batching)
         supervisor = TensorParallelSupervisor(
             command=[sys.executable, "-m", "relicllm", *_supervised_command(argv or sys.argv[1:])],
             world_size=world,
@@ -357,6 +357,7 @@ def main(argv: list[str] | None = None) -> int:
             master_addr=args.tensor_parallel_master_addr,
             master_port=args.tensor_parallel_master_port,
             rendezvous_dir=args.tensor_parallel_rendezvous_dir,
+            rank_zero_graceful_shutdown=bool(iteration),
         )
         try:
             return supervisor.run()

@@ -1,312 +1,500 @@
-"""Routed experts from an NVIDIA ModelOpt NVFP4 checkpoint, run by the fused FP4 kernel.
+"""A fully resident W4A16 bank for serialized ModelOpt NVFP4 routed experts.
 
-The FP8 checkpoint this tree is built around keeps its experts in host RAM and stages a step's
-active ones over PCIe, which on 4x2080Ti is 0.55 GiB a rank a step and a 98 ms floor against a
-100 ms budget for 10 tok/s. NVFP4 halves those bytes: a rank's 48 layers are 14.9 GiB against
-21.48 GiB of card, so **the whole expert set fits**, no staging happens during a decode, and the
-step's dominant term goes away rather than getting cheaper.
+Each projection has E2M1 codes (two per byte), one E4M3 scale per 16 weights,
+and an FP32 global weight scale. The relic-core rows kernel decodes those
+weights in the dot product and consumes unquantized activations as FP32.
+ModelOpt's activation calibration scales do not participate in W4A16.
 
-What makes this usable on sm_75, which has no FP4 tensor core, is that `relic-core` already
-carries a software path: `moe_single_token_fp4_forward` decodes E2M1 codes and their UE4M3 group
-scales into the MMA operands. Measured on a 2080 Ti at this model's shapes, ten experts a layer:
-
-    the fused FP4 kernel          0.356 ms
-    the FP8 per-expert loop       2.42 ms      (what a layer costs today)
-
-Layout, from ModelOpt's `hf_quant_config.json`:
-
-* weights are `[E, out, in/2]` packed nibbles and `[E, out, in/32]` UE4M3 scale bytes;
-* gate and up ship separately, which is what the kernel's `w1`/`w3` arguments want;
-* `group_size` is 32 in the kernel's contract. The checkpoint states 16, and the kernel packs two
-  16-element sub-blocks under one entry (`QK_NVFP4_SUB 16` inside a `QK_NVFP4 64` block), so the
-  two do not line up one-for-one and a conversion pass is required. This module does not guess
-  which side is right -- it holds the arithmetic and the layout checks, and the conversion is a
-  separate step.
-
-The `exclude_modules` list in the same config keeps `linear_attn`, the hyper-connection mixers, the
-shared expert and the embedding/head at their own precision, so a caller assembles this alongside
-the existing dense path rather than replacing it.
+``POCKETLLM_QWEN4_NVFP4_EXACT_FAST=1`` selects the register-decoding variant.
+``POCKETLLM_QWEN4_NVFP4_GROUPED_MIN_ROWS`` opts into FP16 cuBLAS prefill
+at or above the specified row count; ``POCKETLLM_QWEN4_NVFP4_GROUPED_WORKSPACE_MIB``
+bounds the extra slab scratch (default 64 MiB). This prototype changes the
+reduction order and rounds the SwiGLU operand to FP16, so it is not bit-exact.
 """
 
 from __future__ import annotations
 
 import atexit
+import math
 import os
+from collections import defaultdict
+from collections.abc import Sequence
+from contextlib import nullcontext
+from weakref import WeakSet
 
 import torch
+
+from relicllm.loader.safetensors import MmapSafetensors
+from relicllm.models.qwen4_exp.moe import encode_route
 
 __all__ = ["NvFp4ExpertBank"]
 
 
-class NvFp4ExpertBank:
-    """One rank's experts as the fused FP4 kernel takes them.
+def _fp16_bmm_fp32(x: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
+    if x.device.type == "cpu":
+        # The CPU oracle uses the same rounded operands with an FP32 matmul. `out_dtype` with
+        # FP16 operands is currently CUDA-only.
+        return torch.bmm(x.float(), w.float())
+    return torch.bmm(x, w, out_dtype=torch.float32)
 
-    `w1`/`w3` are gate and up, `w2` is down, each a `(codes, scales)` pair of the shapes the
-    kernel checks:
 
-        codes   [E, out, in/2]      packed nibbles
-        scales  [E, out, in/16]     E4M3 bytes, one a 16-element group
+def _grouped_bmm_ready(device: torch.device) -> None:
+    """Establish the grouped prefill contract, then verify the bmm it depends on.
 
-    A rank that holds all 48 layers stages nothing during a decode.
+    Both flags are PyTorch defaults that have to be *off* for the grouped path: reduced-precision
+    reduction lets cuBLAS accumulate in FP16, and FP16 accumulation does the same for the output.
+    Neither is acceptable here, because the dequantized weights and the activations are both FP16
+    and the eager block's epilogue assumes an FP32 result. They are set here rather than demanded
+    of the caller -- the previous version raised unless something else had already set them,
+    nothing in this runtime does, so the grouped path could not be reached at all.
+    """
+    if device.type != "cuda":
+        return
+    matmul = torch.backends.cuda.matmul
+    # Recent PyTorch may present the allow-reduced-precision and allow-split-K flags as a pair.
+    if isinstance(matmul.allow_fp16_reduced_precision_reduction, tuple):
+        matmul.allow_fp16_reduced_precision_reduction = (False, False)
+    else:
+        matmul.allow_fp16_reduced_precision_reduction = False
+    if hasattr(matmul, "allow_fp16_accumulation"):
+        matmul.allow_fp16_accumulation = False
+    probe = torch.ones((1, 16, 16), dtype=torch.float16, device=device)
+    try:
+        result = _fp16_bmm_fp32(probe, probe)
+    except (TypeError, NotImplementedError) as exc:
+        raise RuntimeError("NVFP4 grouped prefill needs CUDA torch.bmm(..., out_dtype=torch.float32)") from exc
+    if result.dtype != torch.float32:
+        raise RuntimeError("NVFP4 grouped prefill requires FP32 bmm output")
+
+
+class _GroupedPrefill:
+    """Opt-in FP16 tensor-core prototype with bounded, projection-at-a-time weight unpacking.
+
+    The cap covers the visible PyTorch route metadata and one slab (including packed gathers,
+    widened weights, activations, and FP32 epilogues). Excluded: the result tensor, allocator
+    rounding/reserved blocks, and private sort/cuBLAS workspaces. This eager path reads a small
+    vector of route boundaries to the host, never activation or expert weight data.
     """
 
-    def __init__(self, ops, *, hidden: int, inter: int, experts: int, world_size: int = 1,
-                 dtype=torch.bfloat16, device="cuda", swiglu_limit: float = 0.0):
-        for name, value in (("hidden", hidden), ("inter", inter)):
-            if value % 32:
-                # The kernel's own contract, checked here so a bad shape is a load-time error
-                # rather than a shape error from inside a capture.
-                raise ValueError(f"{name}={value} must be divisible by 32 for the fp4 path")
-        self.ops = ops
-        self.hidden = int(hidden)
-        self.inter = int(inter)
-        self.experts = int(experts)
-        #: Experts are split `expert_id % world_size == rank`, so this rank's row for a global id is
-        #: `id // world_size`. Global 512 zero-fills to 512 rows a rank, four times the memory for
-        #: three quarters of nothing.
-        self.world_size = int(world_size)
-        #: Which rank's experts this bank holds; row `i` is global expert `rank + world_size * i`.
-        self.rank = 0
-        self.dtype = dtype
-        self.device = device
-        self.swiglu_limit = float(swiglu_limit)
-        #: `layer -> (w1q, w1s, w3q, w3s, w2q, w2s)`, filled by `add_layer`.
-        self.layers: dict[int, tuple] = {}
-        #: `layer -> scalar`, the product of the two global scales the kernel does not apply.
-        self.scales: dict[int, tuple] = {}
-        #: Run the checkpoint's own W4A4 regime (activation on the E2M1 grid) rather than keeping
-        #: the activation in float. Both kernels accept either; this is the one the checkpoint was
-        #: tuned for and the one an FP4 tensor core would do.
-        #: W4A8 by default: the activation stays in float, so the only quantisation error is the
-        #: weights' -- measured at 8-14% a stage against the FP8 checkpoint, which is the 4-bit
-        #: difference and not a defect. W4A4 is available and is the checkpoint's own regime, but
-        #: its grid saturates any activation past the calibration range, and this model's hidden
-        #: state is far past it.
-        #: W4A4 by default, which is the regime this checkpoint was calibrated for: the activation
-        #: goes onto an E2M1 grid taken from the row's own amax, the grid the fused kernel a
-        #: GPU with FP4 tensor cores would use. `POCKETLLM_NVFP4_A4=0` keeps the activation in
-        #: float instead -- more bits on the activation, but it leaves the weights multiplying a
-        #: value 50x past the range they were calibrated on, and measured worse end to end.
-        #: W4A16 by default: the activation stays in float and is not quantised, which is how vLLM
-        #: runs ModelOpt NVFP4 experts on sm75 (Marlin W4A16). It is also the only regime with no
-        #: activation-side error: `input_scale` never enters the forward pass, so nothing can sit
-        #: outside a calibrated range, and the only quantisation is the weight's own 4-bit
-        #: rounding -- measured at 8.4% a stage against the FP8 checkpoint.
-        #: `POCKETLLM_NVFP4_A4=1` runs the checkpoint's own W4A4 grid instead.
-        self.activation_fp4 = os.environ.get("POCKETLLM_NVFP4_A4") == "1"
-        #: Which layers the bank actually answered for -- a layer missing here was served by some
-        #: other backend, which is a thing to know before blaming the numbers.
-        self.served: set[int] = set()
-        #: Wall time inside the op, when `POCKETLLM_NVFP4_TIME=1`. A bank call is the whole MoE for
-        #: one layer of one token, so this is the number to compare against the step.
-        self.timing = os.environ.get("POCKETLLM_NVFP4_TIME") == "1"
-        self.seconds = 0.0
-        self.calls = 0
+    def __init__(self, hidden: int, inter: int, workspace_bytes: int, device: torch.device) -> None:
+        self.workspace_bytes = workspace_bytes
+        # Weight index gather, packed bytes, transient int32 indices, both FP16 lookup outputs.
+        self._weight_bytes = 5 * hidden * inter + 64
+        # Padded route metadata (96 B), low-precision inputs, and FP32 intermediate/output rows.
+        self._row_bytes = 12 * (hidden + inter) + 96
+        if workspace_bytes < self._weight_bytes + self._row_bytes:
+            raise ValueError("NVFP4 grouped prefill workspace cannot hold one expert projection and route")
 
-    def add_layer(self, layer_idx: int, tensors: tuple) -> None:
-        """Hold one layer's six tensors, checked against the kernel's shape contract.
-
-        A ModelOpt checkpoint carries two scalars a projection that the kernel does not take:
-        `weight_scale_2` (one per projection) and `input_scale` (one per projection). Both are
-        folded into `self.scales`, which `__call__` multiplies the returned result by, because
-        they are per-layer constants and the kernel's arithmetic has no place to put them.
-        """
-        w1q, w1s, w3q, w3s, w2q, w2s = (t.contiguous() for t in tensors)
-        h, i = self.hidden, self.inter
-        expected = (
-            (w1q, (i, h // 2), "w1q"), (w1s, (i, h // 16), "w1s"),
-            (w3q, (i, h // 2), "w3q"), (w3s, (i, h // 16), "w3s"),
-            (w2q, (h, i // 2), "w2q"), (w2s, (h, i // 16), "w2s"),
+        levels = torch.tensor(
+            [0, .5, 1, 1.5, 2, 3, 4, 6, -0., -.5, -1, -1.5, -2, -3, -4, -6],
+            dtype=torch.float16, device="cpu",
         )
-        for tensor, tail, name in expected:
-            if tuple(tensor.shape[-2:]) != tail:
-                raise ValueError(
-                    f"{name} for layer {layer_idx} is {tuple(tensor.shape[-2:])}, want {tail}"
+        codes = torch.arange(256, device="cpu")
+        self._pair_lut = torch.stack((levels[codes & 15], levels[codes >> 4]), dim=-1).to(device)
+        self._scale_lut = codes.to(torch.uint8).view(torch.float8_e4m3fn).to(torch.float16).to(device)
+
+        # The W4A16 kernel reads the packed weights once instead of writing and re-reading them as
+        # FP16. **Measured slower end to end, so it stays off.** The kernel alone is 2% faster
+        # than the unpack path (2.303 ms against 2.350 ms at 128 rows per expert), but reaching
+        # it needs a repack pass over the whole bank (0.405 ms) and a gather of the slab's experts
+        # out of it (0.256 ms) on every projection of every slab. Those add 21%, and the server
+        # measured 956 tok/s with this off against 727 with it on.
+        #
+        # Caching the repacked copy -- the obvious fix, since the weights never change -- cost a
+        # second copy of every projection, about 2 GiB, and this card runs at 21.4 of 21.5 GiB,
+        # so the server died allocating inside the kernel.
+        #
+        # The reason the kernel cannot win more here is that 128 rows per expert is not a
+        # bandwidth-bound shape. The unpack's 256 MiB round trip is 1.0 ms of a 2.35 ms call, so
+        # removing it entirely is worth 1.4x at best and the kernel is already at 7.7x the
+        # compute floor for this shape. A W4A16 kernel pays when rows per expert is small enough
+        # that the unpack dominates; at a 4,096-row chunk it does not.
+        self._w4a16 = None
+        self._repack = None
+        if os.environ.get("POCKETLLM_QWEN4_NVFP4_W4A16", "0") == "1":
+            from relicllm.runtime.ops import load_ops
+
+            ops = load_ops("cuda")
+            grouped = getattr(ops, "nvfp4_w4a16_grouped", None)
+            repack = getattr(ops, "nvfp4_w4a16_repack", None)
+            if callable(grouped) and callable(repack):
+                self._w4a16, self._repack = grouped, repack
+            # A missing binding is not an error: the unpack path still produces the same tokens.
+    def _repacked(self, codes: torch.Tensor) -> torch.Tensor:
+        """The repacked form of one projection's packed bytes.
+
+        **Not cached, and that was measured rather than assumed.** The first version cached it,
+        which is the obvious thing to do for a pure function of weights that never change. It
+        cost 40 layers x 3 projections of a second copy of the packed weights -- about 2 GiB --
+        and this card runs at 21.4 of 21.5 GiB, so the server died with an allocation failure
+        inside the kernel. The repack is an elementwise pass over 64 MiB, which at 535 GB/s is
+        0.12 ms; paying that per slab call is nothing next to not fitting at all.
+
+        `codes` is `[E, N, K/2]` and the binding wants `[rows, K/2]`, so the expert and output
+        axes are flattened for the call and restored afterwards. Each output row is independent,
+        so the flattening cannot change the result.
+        """
+        experts, out_dim, packed_in = codes.shape
+        flat = codes.reshape(experts * out_dim, packed_in)
+        return self._repack(flat).view(experts, out_dim, packed_in // 2)
+
+    def _slabs(self, bounds: list[int], budget: int):
+        """Bucket route segments by power-of-two row count and split skewed expert segments."""
+        max_rows = (budget - self._weight_bytes) // self._row_bytes
+        if max_rows < 1:
+            raise ValueError("NVFP4 grouped prefill workspace exhausted by route metadata")
+        max_width = 1 << (max_rows.bit_length() - 1)
+        buckets = defaultdict(list)
+        for expert, (begin, end) in enumerate(zip(bounds, bounds[1:])):
+            for start in range(begin, end, max_width):
+                count = min(max_width, end - start)
+                width = 1 << (count - 1).bit_length()
+                buckets[width].append((expert, start, count))
+        for width, tiles in buckets.items():
+            batch = budget // (self._weight_bytes + self._row_bytes * width)
+            for i in range(0, len(tiles), batch):
+                yield width, tiles[i : i + batch]
+
+    def _dequantize(self, q: torch.Tensor, s: torch.Tensor, experts: torch.Tensor) -> torch.Tensor:
+        batch, out_dim, packed_in = experts.numel(), q.shape[1], q.shape[2]
+        # Each lookup is a single gather from a tiny table, not a chain of large boolean masks or
+        # int64 nibble tensors. E2M1 * E4M3 is exactly representable in FP16 before weight_scale_2.
+        qidx = q.index_select(0, experts).flatten().to(torch.int32)
+        decoded = self._pair_lut.index_select(0, qidx).view(batch, out_dim, packed_in * 2)
+        del qidx
+        sidx = s.index_select(0, experts).flatten().to(torch.int32)
+        scales = self._scale_lut.index_select(0, sidx).view(batch, out_dim, -1, 1)
+        decoded.view(batch, out_dim, -1, 16).mul_(scales)
+        return decoded
+
+    def _slab_forward(self, table, x, order, weights, topk, width, tiles, out, clip):
+        w1q, w1s, w3q, w3s, w2q, w2s, g_scale, _, u_scale, d_scale = table
+        experts, starts, counts = torch.tensor(tiles, device=x.device, dtype=torch.int64).T.unbind()
+        offsets = torch.arange(width, device=x.device)
+        pad = offsets >= counts[:, None]
+        positions = (starts[:, None] + offsets).masked_fill_(pad, 0)
+        routes = order.index_select(0, positions.flatten())
+        tokens = routes // topk
+        acts = x.index_select(0, tokens).view(len(tiles), width, x.shape[1]).to(torch.float16)
+        acts.masked_fill_(pad[..., None], 0.0)
+
+        def projection(input_, codes, scales, global_scale):
+            # The kernel is CUDA-only, so a CPU reference run keeps the unpack path rather than
+            # failing. A CPU caller of this code is a test or an oracle, and what it needs is the
+            # arithmetic, not the speed.
+            if self._w4a16 is not None and codes.is_cuda:
+                # Read the packed weights once and write no intermediate. The repacked copy is
+                # built once per bank, so a slab call is two gathers plus this kernel. Both
+                # gathers matter: the kernel takes the slab's experts, not the whole bank, and
+                # passing the bank's `scales` while the weights are indexed makes the two
+                # disagree about the expert count.
+                packed = self._repacked(codes)
+                result = self._w4a16(
+                    input_.contiguous(),
+                    packed.index_select(0, experts),
+                    scales.index_select(0, experts),
                 )
-        self.layers[layer_idx] = (w1q, w1s, w3q, w3s, w2q, w2s)
+                return result.mul_(global_scale.index_select(0, experts)[:, None, None])
+            w = self._dequantize(codes, scales, experts)
+            result = _fp16_bmm_fp32(input_, w.transpose(1, 2))
+            return result.mul_(global_scale.index_select(0, experts)[:, None, None])
+
+        gate = projection(acts, w1q, w1s, g_scale)
+        up = projection(acts, w3q, w3s, u_scale)
+        del acts
+        if clip:
+            gate.clamp_(max=clip)
+            up.clamp_(-clip, clip)
+        torch.nn.functional.silu(gate, inplace=True).mul_(up)
+        down_input = gate.to(torch.float16)
+        del gate, up
+        routed = projection(down_input, w2q, w2s, d_scale)
+        mixture = weights.index_select(0, routes).view(len(tiles), width, 1).to(torch.float32)
+        # Padding aliases a valid route for gathering, but may never contribute, even if its
+        # gathered mixture is NaN. Real route weights are applied exactly once.
+        routed.mul_(mixture).masked_fill_(pad[..., None], 0.0)
+        out.index_add_(0, tokens, routed.flatten(0, 1))
+
+    @torch.inference_mode()
+    def __call__(self, table, x, local, weights, clip):
+        if x.device.type == "cuda" and torch.cuda.is_current_stream_capturing():
+            raise RuntimeError("NVFP4 grouped prefill is eager-only")
+        num_local, topk = table[0].shape[0], weights.shape[1]
+        budget = self.workspace_bytes - (local.numel() * 32 + 16 * (num_local + 1))
+        if budget < self._weight_bytes + self._row_bytes:
+            raise ValueError("NVFP4 grouped prefill workspace exhausted by route metadata")
+        keys = torch.where(local >= 0, local, num_local)
+        sorted_experts, order = keys.sort(stable=True)
+        bounds = torch.searchsorted(sorted_experts, torch.arange(num_local + 1, device=x.device, dtype=keys.dtype))
+        bounds = bounds.tolist()
+        del sorted_experts, keys
+        out = torch.zeros_like(x, dtype=torch.float32, memory_format=torch.contiguous_format)
+        flat_weights = weights.reshape(-1)
+        for width, tiles in self._slabs(bounds, budget):
+            self._slab_forward(table, x, order, flat_weights, topk, width, tiles, out, clip)
+        return out
+
+
+class NvFp4ExpertBank:
+    """One rank's packed experts, with one native rows dispatch and optional grouped prefill."""
+
+    def __init__(
+        self,
+        ops,
+        *,
+        hidden: int,
+        inter: int,
+        experts: int,
+        rank: int = 0,
+        world_size: int = 1,
+        device: torch.device | str = "cuda",
+        swiglu_limit: float = 0.0,
+    ) -> None:
+        exact = os.environ.get("POCKETLLM_QWEN4_NVFP4_EXACT_FAST") == "1"
+        binding = "nvfp4_moe_rows_forward_exact_fast" if exact else "nvfp4_moe_rows_forward"
+        rows_forward = getattr(ops, binding, None)
+        if not callable(rows_forward):
+            raise RuntimeError(f"--expert-nvfp4 needs relic-core's {binding} binding")
+        if os.environ.get("POCKETLLM_NVFP4_A4") == "1":
+            raise ValueError("the resident NVFP4 rows kernel is W4A16; POCKETLLM_NVFP4_A4=1 is unsupported")
+        if hidden <= 0 or inter <= 0 or hidden % 16 or inter % 16:
+            raise ValueError("NVFP4 hidden and intermediate sizes must be positive multiples of 16")
+        if not 0 <= rank < world_size <= experts:
+            raise ValueError(f"invalid NVFP4 expert partition: rank {rank}, world {world_size}, experts {experts}")
+        if not math.isfinite(swiglu_limit) or swiglu_limit < 0.0:
+            raise ValueError("NVFP4 SwiGLU limit must be finite and nonnegative")
+
+        self._rows_forward = rows_forward
+        self.hidden = hidden
+        self.inter = inter
+        self.rank = rank
+        self.world_size = world_size
+        self.num_experts = experts
+        self.device = torch.device(device)
+        self.swiglu_limit = swiglu_limit
+        self._expert_ids = range(rank, experts, world_size)
+        self._projections = (("gate_proj", inter, hidden), ("up_proj", inter, hidden), ("down_proj", hidden, inter))
+        self.grouped_min_rows = int(os.environ.get("POCKETLLM_QWEN4_NVFP4_GROUPED_MIN_ROWS", "0"))
+        if self.grouped_min_rows and not 5 <= self.grouped_min_rows <= 65535:
+            raise ValueError("NVFP4 grouped prefill needs a minimum of 5–65535 rows, or 0 to disable")
+        self._grouped = None
+        if self.grouped_min_rows:
+            mib = int(os.environ.get("POCKETLLM_QWEN4_NVFP4_GROUPED_WORKSPACE_MIB", "64"))
+            self._grouped = _GroupedPrefill(hidden, inter, mib << 20, self.device)
+        self._layers: dict[int, tuple[torch.Tensor, ...]] = {}
+        self.grouped_calls = 0
+        self.stage_bytes = 0
+        self.stage_calls = 0
+        self.cache_hits = 0
+        self.cache_capacity = 0
+        self.served: set[int] = set()
+        self.calls = 0
+        self.timing = self.device.type == "cuda" and os.environ.get("POCKETLLM_NVFP4_TIME") == "1"
+        self.seconds = 0.0
 
     def __len__(self) -> int:
-        return len(self.layers)
+        return len(self._layers)
 
-    def __call__(self, layer_idx: int, hidden_states: torch.Tensor, indices: torch.Tensor,
-                 weights: torch.Tensor) -> torch.Tensor | None:
-        """The routed sum for one token, or None when this layer is not banked.
+    @property
+    def layer_bytes(self) -> int:
+        """Codes, group scales, and FP32 per-expert globals for the selected paths."""
+        scalar_bytes = 16 if self._grouped is not None else 8
+        return len(self._expert_ids) * (3 * self.hidden * self.inter * 9 // 16 + scalar_bytes)
 
-        `indices`/`weights` are the router's `(1, top_k)`; the kernel wants a `[k]` of int64 ids
-        and float32 coefficients, which is why they are reshaped rather than passed through.
-        """
-        held = self.layers.get(layer_idx)
-        if held is None:
-            return None
-        w1q, w1s, w3q, w3s, w2q, w2s = held
-        entry = self.scales.get(layer_idx)
-        if entry is None:
-            return None
-        g2, gis, d2, dis = entry
-        # A prefill chunk arrives as several tokens at once and the kernel is a single-token one, so
-        # the tokens are done in turn. Decode -- the path this bank exists for -- is one token and
-        # pays nothing for the loop.
-        flat = hidden_states.reshape(-1, hidden_states.shape[-1])
-        if flat.shape[0] != 1:
-            parts = [
-                self(layer_idx, flat[t: t + 1], indices[t: t + 1], weights[t: t + 1])
-                for t in range(flat.shape[0])
-            ]
-            if any(part is None for part in parts):
-                return None
-            return torch.cat(parts, dim=0)
-        # One place computes the rows so the kernel and any reference see the same numbers: a
-        # global id `g` is row `g // world_size`, and `ShardedMoE` has already sentinel-ised the
-        # experts this rank does not own, whose rows fall past the end of the stack.
-        rows = (indices.reshape(-1) // self.world_size).to(torch.int64)
-        _t0 = torch.cuda.Event(enable_timing=True) if self.timing else None
-        _t1 = torch.cuda.Event(enable_timing=True) if self.timing else None
-        if _t0 is not None:
-            _t0.record()
-        out = self.ops.nvfp4_moe_token_forward(
-            hidden_states.reshape(1, -1).to(torch.float32),
-            rows,
-            weights.reshape(-1).to(torch.float32),
-            w1q, w1s, w3q, w3s, w2q, w2s,
-            0,
-            self.swiglu_limit,
-            gis,
-            dis,
-            g2.reshape(-1),
-            d2.reshape(-1),
-            self.activation_fp4,
-        )
-        if _t1 is not None:
-            _t1.record()
-            _t1.synchronize()
-            self.seconds += _t0.elapsed_time(_t1) / 1000.0
+    @property
+    def resident_bytes(self) -> int:
+        return len(self) * self.layer_bytes
+
+    def _expert_prefix(self, prefix: str, layer: int, expert: int) -> str:
+        return f"{prefix}.layers.{layer}.mlp.experts.{expert}"
+
+    def _validate_headers(self, store: MmapSafetensors, prefix: str, layers: Sequence[int]) -> None:
+        """Refuse an incomplete or differently encoded bank before uploading any experts."""
+        for layer in layers:
+            for expert in self._expert_ids:
+                base = self._expert_prefix(prefix, layer, expert)
+                for projection, out_dim, in_dim in self._projections:
+                    for suffix, dtype, shape in (
+                        ("weight", "U8", (out_dim, in_dim // 2)),
+                        ("weight_scale", "F8_E4M3", (out_dim, in_dim // 16)),
+                        ("weight_scale_2", "F32", None),
+                        ("input_scale", "F32", None),
+                    ):
+                        key = f"{base}.{projection}.{suffix}"
+                        try:
+                            entry = store.entry(key)
+                        except KeyError:
+                            raise ValueError(f"incomplete resident NVFP4 bank: missing {key}") from None
+                        shapes = ((), (1,)) if shape is None else (shape,)
+                        nbytes = 4 if shape is None else math.prod(shape)
+                        if entry.dtype != dtype or entry.shape not in shapes or entry.nbytes != nbytes:
+                            expected = "one scalar" if shape is None else str(shape)
+                            raise ValueError(
+                                f"invalid resident NVFP4 tensor {key}: expected {dtype} {expected} "
+                                f"({nbytes} bytes), got {entry.dtype} {entry.shape} ({entry.nbytes} bytes)"
+                            )
+
+    @staticmethod
+    def _scale_value(store: MmapSafetensors, key: str) -> float:
+        value = float(store.entry_view(store.entry(key)).item())
+        if not math.isfinite(value) or value <= 0.0:
+            raise ValueError(f"invalid resident NVFP4 scale {key}: expected a finite positive value, got {value}")
+        return value
+
+    def _pack_layer(self, store: MmapSafetensors, prefix: str, layer: int) -> tuple[torch.Tensor, ...]:
+        """Assemble a packed layer on CPU, then transfer each final buffer exactly once."""
+        n = len(self._expert_ids)
+        packed = []
+        for projection, out_dim, in_dim in self._projections:
+            codes = torch.empty((n, out_dim, in_dim // 2), dtype=torch.uint8, device="cpu")
+            scales = torch.empty((n, out_dim, in_dim // 16), dtype=torch.uint8, device="cpu")
+            for row, expert in enumerate(self._expert_ids):
+                base = f"{self._expert_prefix(prefix, layer, expert)}.{projection}"
+                codes[row].copy_(store.entry_view(store.entry(f"{base}.weight")))
+                scales[row].copy_(store.entry_view(store.entry(f"{base}.weight_scale")).view(torch.uint8))
+            # NVFP4 group scales are nonnegative. The kernel decodes the reserved E4M3 NaN byte
+            # as finite, so reject it and negative encodings rather than silently changing weights.
+            if int(scales.max()) >= 0x7F:
+                raise ValueError(f"invalid resident NVFP4 group scale in layer {layer} {projection}")
+            packed.extend((codes, scales))
+
+        gate_scales, down_scales, originals = [], [], []
+        for expert in self._expert_ids:
+            base = self._expert_prefix(prefix, layer, expert)
+            globals_ = []
+            for projection, _, _ in self._projections:
+                globals_.append(self._scale_value(store, f"{base}.{projection}.weight_scale_2"))
+                self._scale_value(store, f"{base}.{projection}.input_scale")
+            gate, up, down = globals_
+            if gate != up and self.swiglu_limit != 0.0:
+                raise ValueError(f"cannot fold distinct gate/up scales with SwiGLU clipping for {base}")
+            # The native ABI has one shared gate/up global. Keep gate's scale before SiLU; the
+            # unclipped up projection is linear, so move its correction into the down scale:
+            # d·D(SiLU(g·G) * (u·U)) = (d·u/g)·D(SiLU(g·G) * (g·U)). The multiplication
+            # order is not bitwise equivalent in FP32. Do the scalar fold in double precision.
+            gate_scales.append(gate)
+            down_scales.append(down * (up / gate))
+            if self._grouped is not None:
+                originals.append((up, down))
+        gate_tensor = torch.tensor(gate_scales, dtype=torch.float32, device="cpu")
+        down_tensor = torch.tensor(down_scales, dtype=torch.float32, device="cpu")
+        valid = (down_tensor.isfinite() & (down_tensor > 0)).tolist()
+        if not all(valid):
+            expert = self._expert_ids[valid.index(False)]
+            raise ValueError(f"NVFP4 folded down scale is not a positive FP32 value for {self._expert_prefix(prefix, layer, expert)}")
+        if originals:
+            up_tensor, original_down = torch.tensor(originals, dtype=torch.float32, device="cpu").T
+            packed.extend((gate_tensor, down_tensor, up_tensor.contiguous(), original_down.contiguous()))
+        else:
+            packed.extend((gate_tensor, down_tensor))
+        return tuple(tensor.to(self.device) for tensor in packed)
+
+    def load(
+        self,
+        store: MmapSafetensors,
+        *,
+        prefix: str,
+        layer_indices: Sequence[int],
+        reserve_bytes: int = 0,
+        verbose: bool = False,
+    ) -> None:
+        """Make the entire local layer set resident or raise; never publish a partial bank."""
+        if self._layers:
+            raise RuntimeError("the resident NVFP4 bank is already loaded")
+        layers = tuple(layer_indices)
+        if not layers or len(set(layers)) != len(layers) or min(layers) < 0:
+            raise ValueError("the resident NVFP4 bank needs a nonempty set of unique layer IDs")
+        if reserve_bytes < 0:
+            raise ValueError("the resident NVFP4 workspace reserve cannot be negative")
+        self._validate_headers(store, prefix, layers)
+        if self.device.type == "cuda":
+            if self._grouped is not None:
+                _grouped_bmm_ready(self.device)
+            free, _ = torch.cuda.mem_get_info(self.device)
+            required = len(layers) * self.layer_bytes
+            if required + reserve_bytes > free:
+                raise RuntimeError(
+                    f"rank {self.rank}: resident NVFP4 experts need {required / (1 << 30):.2f} GiB "
+                    f"plus {reserve_bytes / (1 << 30):.2f} GiB reserved; only {free / (1 << 30):.2f} GiB "
+                    f"is free on {self.device}; no expert offload fallback"
+                )
+        loaded = {}
+        try:
+            for layer in layers:
+                loaded[layer] = self._pack_layer(store, prefix, layer)
+                if verbose:
+                    print(f"[nvfp4] layer {layer} resident, {len(self._expert_ids)} experts", flush=True)
+        except Exception:
+            loaded.clear()
+            raise
+        self._layers = loaded
+        _BANKS.add(self)
+
+    def __call__(
+        self,
+        layer_idx: int,
+        hidden_states: torch.Tensor,
+        indices: torch.Tensor,
+        weights: torch.Tensor,
+    ) -> torch.Tensor:
+        table = self._layers.get(layer_idx)
+        if table is None:
+            raise RuntimeError(f"resident NVFP4 bank has no layer {layer_idx}; refusing to stage experts")
+        if hidden_states.ndim != 2 or hidden_states.shape[1] != self.hidden:
+            raise ValueError(f"NVFP4 activations must be [rows, {self.hidden}]")
+        rows = hidden_states.shape[0]
+        # The native launch maps rows to CUDA's grid.z dimension.
+        if not 1 <= rows <= 65535:
+            raise ValueError(f"NVFP4 needs 1 to 65535 activation rows, got {rows}")
+        if indices.ndim != 2 or indices.shape != weights.shape or indices.shape[0] != rows:
+            raise ValueError("NVFP4 routes and weights must have the same [rows, top_k] shape")
+        if not 1 <= indices.shape[1] <= self.num_experts:
+            raise ValueError("NVFP4 top_k must be positive and no larger than the expert count")
+        if indices.dtype not in (torch.int32, torch.int64):
+            raise TypeError("NVFP4 route IDs must be int32 or int64")
+        floating = (torch.float16, torch.bfloat16, torch.float32)
+        if hidden_states.dtype not in floating or weights.dtype not in floating:
+            raise TypeError("NVFP4 activations and routing weights must be FP16, BF16, or FP32")
+        device = table[0].device
+        if hidden_states.device != device or indices.device != device or weights.device != device:
+            raise ValueError(f"NVFP4 activations and routes must be on the bank's device ({device})")
+
+        local = encode_route(indices, self.world_size, self.rank, self.num_experts)
+        grouped = self._grouped is not None and rows >= self.grouped_min_rows
+        start = torch.cuda.Event(enable_timing=True) if self.timing else None
+        end = torch.cuda.Event(enable_timing=True) if self.timing else None
+        # Older native rows bindings use the current CUDA device/stream, with no device guard.
+        with torch.cuda.device(device) if device.type == "cuda" else nullcontext():
+            if start is not None:
+                start.record()
+            if grouped:
+                out = self._grouped(table, hidden_states, local, weights, self.swiglu_limit)
+                self.grouped_calls += 1
+            else:
+                native_x = hidden_states.to(torch.float32).contiguous()
+                native_ids = local.reshape_as(indices).to(torch.int64).contiguous()
+                native_weights = weights.to(torch.float32).contiguous()
+                out = self._rows_forward(
+                    native_x, native_ids, native_weights, *table[:6],
+                    0, self.swiglu_limit, 1.0, 1.0, table[6], table[7], False,
+                )
+            if end is not None:
+                end.record()
+                end.synchronize()
+                self.seconds += start.elapsed_time(end) * 1e-3
         self.calls += 1
         self.served.add(layer_idx)
-        return out.reshape_as(hidden_states).to(hidden_states.dtype)
-
-    def release(self) -> None:
-        self.layers.clear()
-        torch.cuda.empty_cache()
-
-_BANKS: list = []
+        return out.to(hidden_states.dtype)
 
 
+_BANKS: WeakSet[NvFp4ExpertBank] = WeakSet()
+
+
+@atexit.register
 def _report_banks() -> None:
-    """Say which layers the banks answered for, once, at interpreter exit.
-
-    A layer missing from `served` was served by some other expert backend; that is the difference
-    between a wrong number and a layer that never ran through this path at all.
-    """
-    for i, bank in enumerate(_BANKS):
-        print(f"[nvfp4] bank {i}: {bank.calls} calls, served {len(bank.served)} of "
-              f"{len(bank.layers)} held layers", flush=True)
-        if bank.timing and bank.calls:
-            print(f"[nvfp4] bank {i}: {bank.seconds:.3f}s in the op over {bank.calls} calls, "
-                  f"{bank.seconds / bank.calls * 1e3:.3f} ms each", flush=True)
-        if bank.calls and len(bank.served) < len(bank.layers):
-            missing = sorted(set(bank.layers) - bank.served)
-            print(f"[nvfp4] bank {i}: never served {missing[:10]}", flush=True)
-
-
-atexit.register(_report_banks)
-
-
-def _expert_keys(index: dict, layer: int, expert: int) -> dict[str, str]:
-    """The six tensors one expert needs, under the checkpoint's own naming.
-
-    ModelOpt names a routed expert's projections for what they do in the SwiGLU, so `gate_proj`
-    and `up_proj` are the kernel's `w1`/`w3` and `down_proj` is `w2` -- there is no packed
-    `gate_up` here because this format never materialises one.
-    """
-    prefix = f"model.language_model.layers.{layer}.mlp.experts.{expert}"
-    want = {}
-    for proj, slot in (("gate_proj", "w1"), ("up_proj", "w3"), ("down_proj", "w2")):
-        if f"{prefix}.{proj}.weight" not in index:
-            return {}
-        want[f"{slot}q"] = f"{prefix}.{proj}.weight"
-        want[f"{slot}s"] = f"{prefix}.{proj}.weight_scale"
-    return want
-
-
-def _one_expert(index: dict, handles: dict, layer: int, expert: int, proj: str,
-                kind: str) -> torch.Tensor:
-    """One per-expert scalar, as a 1-element tensor on the card.
-
-    `weight_scale_2` is the one scalar that differs from expert to expert, so it has to come back
-    as a vector the kernel can index by whichever expert a route landed on.
-    """
-    key = f"model.language_model.layers.{layer}.mlp.experts.{expert}.{proj}.{kind}"
-    return handles[index[key]].get_tensor(key).reshape(1)
-
-
-def build_bank(ops, model_dir: str, *, rank: int, world_size: int, layers: int,
-               hidden: int, inter: int, experts: int, device="cuda",
-               swiglu_limit: float = 0.0, verbose: bool = True) -> NvFp4ExpertBank:
-    """Hold this rank's share of a ModelOpt NVFP4 checkpoint's routed experts on the card.
-
-    Ownership is the same `expert_id % world_size == rank` split the FP8 path uses, so a run can
-    change checkpoint and keep every other decision.
-
-    Two per-projection scalars are folded in: `weight_scale_2` and `input_scale`. The kernel
-    quantises the activation itself at a scale derived from its own range, so an activation the
-    checkpoint calibrated with `input_scale` does not come back at that scale unless the product of
-    both constants is applied to the result. `NvFp4ExpertBank.scales` holds it.
-    """
-    import json
-    import os
-
-    from safetensors import safe_open  # noqa: PLC0415 -- only needed on this path
-
-    bank = NvFp4ExpertBank(ops, hidden=hidden, inter=inter, experts=experts, world_size=world_size,
-                           device=device, swiglu_limit=swiglu_limit)
-    bank.root = model_dir
-    bank.rank = rank
-    _BANKS.append(bank)
-    index: dict[str, str] = {}
-    for name in sorted(os.listdir(model_dir)):
-        if name.endswith(".safetensors.index.json"):
-            with open(os.path.join(model_dir, name)) as f:
-                index = json.load(f)["weight_map"]
-            break
-    if not index:
-        raise FileNotFoundError(f"no safetensors index in {model_dir}")
-    held = [e for e in range(experts) if e % world_size == rank]
-
-    # Keyed by the name the index uses, which is the file name rather than a path.
-    handles = {
-        name: safe_open(os.path.join(model_dir, name), framework="pt")
-        for name in sorted(set(index.values()))
-    }
-    try:
-        for layer in range(layers):
-            stacks: dict[str, list] = {}
-            scales: list[float] = []
-            for expert in held:
-                keys = _expert_keys(index, layer, expert)
-                if not keys:
-                    break
-                for slot, key in keys.items():
-                    t = handles[index[key]].get_tensor(key).to(device)
-                    if slot.endswith("s"):
-                        t = t.view(torch.uint8)
-                    stacks.setdefault(slot, []).append(t)
-                scales.append(1.0)
-            if not stacks:
-                continue
-            tensors = tuple(torch.stack(stacks[k]) for k in ("w1q", "w1s", "w3q", "w3s", "w2q", "w2s"))
-            bank.add_layer(layer, tensors)
-            # `weight_scale_2` is per expert: at layer 0 the values run 2.65e-5 to 1.02e-4, a factor
-            # of 3.9, so a single constant for the bank is wrong for most experts. `input_scale` is
-            # not -- every expert in a layer carries the same two -- so that stays a constant.
-            gs2 = torch.stack([_one_expert(index, handles, layer, e, "gate_proj",
-                                           "weight_scale_2") for e in held]).to(device)
-            ds2 = torch.stack([_one_expert(index, handles, layer, e, "down_proj",
-                                           "weight_scale_2") for e in held]).to(device)
-            gis = float(_one_expert(index, handles, layer, held[0], "gate_proj", "input_scale"))
-            dis = float(_one_expert(index, handles, layer, held[0], "down_proj", "input_scale"))
-            bank.scales[layer] = (gs2, gis, ds2, dis)
-            if verbose:
-                print(f"[nvfp4] layer {layer} resident, {len(held)} experts", flush=True)
-    finally:
-        handles.clear()
-    return bank
+    for bank in _BANKS:
+        if not bank.calls:
+            continue
+        print(f"[nvfp4] rank {bank.rank}: {bank.calls} calls, served {len(bank.served)} of {len(bank)} held layers", flush=True)
+        if bank.timing:
+            print(f"[nvfp4] rank {bank.rank}: {1e3 * bank.seconds / bank.calls:.3f} ms per rows call", flush=True)
