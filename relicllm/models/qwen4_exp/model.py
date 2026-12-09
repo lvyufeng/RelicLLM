@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import os
+from collections.abc import Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
@@ -51,6 +52,12 @@ def _noop_context():
 _ROPE_GROW = 256
 
 
+def _pad_token_rows(hidden: torch.Tensor, width: int) -> torch.Tensor:
+    """Pad only stateless math, never a recurrence, KV write, expert route or token count."""
+    padding = width - hidden.shape[-2]
+    return F.pad(hidden, (0, 0, 0, padding)) if padding > 0 else hidden
+
+
 # `by_layer` is the reference schedule. `by_outer` defers only a layer's final injection
 # until the next layer consumes it. Both preserve the full layer-to-layer dependency chain.
 # The cross-layer `by_phase` schedule does not and is explicitly rejected.
@@ -79,6 +86,8 @@ class Qwen4ExpCache:
     cos: torch.Tensor | None = None
     sin: torch.Tensor | None = None
     ple_states: dict[int, PLEState] = field(default_factory=dict)
+    #: Set only on append-only, request-owned caches used by the iteration driver.
+    iteration_limit: int = 0
 
     def share_rope_table(self) -> None:
         """Publish the table to the layers that index it by absolute position.
@@ -222,8 +231,14 @@ class PLELayer:
         self.hc_count = config.hc_count
         self.hasher = NGramHasher(config, ple_layer_index, device)
         self.ngram_table = ngram_table
+        self._prefill_lookup = None  # Only the opt-in TP2 loader allocates pinned UVA weights.
         self.key_proj = weights["key_proj"]
         self.value_proj = weights["value_proj"]
+        self._ref_kv_proj = None
+        if (os.environ.get("POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL") == "1" and self.key_proj.is_cuda
+                and self.key_proj.dtype == torch.float16 and torch.cuda.get_device_capability(device) == (7, 5)):
+            self._ref_kv_proj = torch.cat((self.key_proj, self.value_proj))
+            self.key_proj, self.value_proj = self._ref_kv_proj.split((self.key_proj.shape[0], self.value_proj.shape[0]))
         self.norm_key = RMSNorm(weights["norm_key"], config.rms_norm_eps, group_size=config.hidden_size)
         self.norm_query = RMSNorm(weights["norm_query"], config.rms_norm_eps, group_size=config.hidden_size)
         self.norm_conv = RMSNorm(weights["norm_conv"], config.rms_norm_eps, group_size=config.hidden_size)
@@ -299,7 +314,14 @@ class PLELayer:
         state_cache: PLEState | None = None,
     ) -> torch.Tensor:
         row_ids = self.hasher.row_ids(token_history, out_len)
+        value, normalized = self._gated_values(hidden_states, row_ids)
+        return value + self._short_conv(normalized, use_cache=use_cache, state_cache=state_cache)
+
+    def _gated_values(self, hidden_states, row_ids) -> tuple[torch.Tensor, torch.Tensor]:
         embeddings = self.ngram_table(row_ids).flatten(-2).to(hidden_states.dtype)
+        return self._gate_embeddings(hidden_states, embeddings)
+
+    def _gate_embeddings(self, hidden_states, embeddings) -> tuple[torch.Tensor, torch.Tensor]:
         key_normed = self.norm_key(prefill_linear(embeddings, self.key_proj)).unflatten(
             -1, (self.hc_count, self.hidden_size)
         )
@@ -308,12 +330,42 @@ class PLELayer:
         gate = row_invariant_sequence_sum(key_normed * query_normed) / math.sqrt(self.hidden_size)
         # Signed sqrt keeps the gate's sign while compressing its magnitude.
         gate = gate.abs().clamp_min(1e-6).sqrt() * gate.sign()
-        gated_value = torch.sigmoid(gate) * value.unsqueeze(-2)
-        gated_value_normed = self.norm_conv(gated_value.flatten(-2))
-        gated_value = gated_value.flatten(-2)
-        return gated_value + self._short_conv(
-            gated_value_normed, use_cache=use_cache, state_cache=state_cache
-        )
+        value = (torch.sigmoid(gate) * value.unsqueeze(-2)).flatten(-2)
+        return value, self.norm_conv(value)
+
+    def _iteration_embeddings(self, hidden, spans, histories, prefetched):
+        if prefetched is None:
+            # Reuse the pinned gather buffer only once per tick, after hashing each lane.
+            row_ids = torch.cat([self.hasher.row_ids(ids, n) for ids, n in zip(histories, spans, strict=True)], dim=1)
+            return self.ngram_table(_pad_token_rows(row_ids, hidden.shape[1])).flatten(-2).to(hidden.dtype)
+        embeddings = self._prefill_lookup.finish(prefetched)
+        if embeddings.shape != (1, sum(spans), self.key_proj.shape[1]) or embeddings.shape[1] != hidden.shape[1]:
+            raise RuntimeError("PLE lookup returned different prefill geometry than the consuming layer")
+        return embeddings
+
+    def reference_iteration(self, hidden, spans, histories, state, prefetched):
+        """The FP16 gate and dilated short-conv write the final residual, not a delta."""
+        from relic_core.kernels.qwen4_ple_compute_sm75 import ple_gate, ple_conv_prefill
+
+        embeddings = self._iteration_embeddings(hidden, spans, histories, prefetched)
+        kv = F.linear(embeddings[0], self._ref_kv_proj)
+        key, value = kv.split((self.key_proj.shape[0], self.value_proj.shape[0]), dim=-1)
+        streams = hidden[0].contiguous()
+        gated, normalized = ple_gate(key, value, streams, self.norm_key.weight, self.norm_query.weight,
+                                     self.norm_conv.weight, self.norm_key.eps)
+        # The initialized lane-private window is shared with the ordinary decode convolution.
+        return ple_conv_prefill(normalized, gated, streams, state.conv_state, self.conv1d_weight,
+                                self.conv_dilation).unsqueeze(0)
+
+    def forward_iteration(self, hidden, spans, histories, states, *, prefetched=None) -> torch.Tensor:
+        actual = sum(spans)
+        embeddings = self._iteration_embeddings(hidden, spans, histories, prefetched)
+        values, normalized = self._gate_embeddings(hidden, embeddings)
+        conv = torch.cat([
+            self._short_conv(rows, use_cache=True, state_cache=state)
+            for rows, state in zip(normalized[:, :actual].split(spans, dim=1), states, strict=True)
+        ], dim=1)
+        return values + _pad_token_rows(conv, hidden.shape[1])
 
 
 class Qwen4ExpDecoderLayer:
@@ -380,7 +432,12 @@ class Qwen4ExpDecoderLayer:
         )
         self.shared_expert_gate = weights["mlp.shared_expert_gate"]
 
-    def make_cache(self, batch_size: int, max_seq_len: int, device: torch.device, dtype: torch.dtype):
+    def make_cache(
+        self, batch_size: int, max_seq_len: int, device: torch.device, dtype: torch.dtype,
+        *, tiered: bool = False, tiered_qsa_launch=None,
+    ):
+        if tiered_qsa_launch is not None and not tiered:
+            raise ValueError("tiered QSA launch options require a tiered request cache")
         if self.is_linear:
             return GatedDeltaNetCache(
                 self.config,
@@ -389,6 +446,15 @@ class Qwen4ExpDecoderLayer:
                 dtype,
                 num_v_heads=self.attn.num_v_heads,
                 num_k_heads=self.attn.num_k_heads,
+            )
+        if tiered:
+            from relicllm.models.qwen4_exp.tiered_qsa import TieredQSACache
+
+            if batch_size != 1:
+                raise ValueError("a tiered QSA cache belongs to exactly one request")
+            return TieredQSACache(
+                self.config, max_seq_len, device, dtype, num_kv_heads=self.attn.num_kv_heads,
+                launch=tiered_qsa_launch,
             )
         return QSAAttentionCache(
             self.config,
@@ -435,7 +501,7 @@ class Qwen4ExpDecoderLayer:
             with prof_scope("attn_hc"):
                 mixed, hyper_input, inject = self.attn_hc(hidden_states)
 
-            with prof_scope("attention"):
+            with prof_scope("attention_gdn" if self.is_linear else "attention_qsa"):
                 if self.is_linear:
                     attn_out = self.attn(mixed, cache)
                 else:
@@ -449,38 +515,107 @@ class Qwen4ExpDecoderLayer:
             if self.all_reduce is not None:
                 with prof_scope("attn_reduce"):
                     attn_out = self.all_reduce(attn_out)
-
             with prof_scope("attn_inject"):
                 hidden_states = inject_into_streams(attn_out, hyper_input, inject)
 
-            with prof_scope("mlp_hc"):
-                mixed, hyper_input, inject = self.mlp_hc(hidden_states)
+            return self._run_mlp(hidden_states, prof_scope, defer_final_mix=defer_final_mix)
 
-            flat = mixed.reshape(-1, mixed.shape[-1])
+    def _run_mlp(self, hidden_states, prof_scope, *, defer_final_mix: bool = False,
+                 actual_rows: int | None = None):
+        with prof_scope("mlp_hc"):
+            mixed, hyper_input, inject = self.mlp_hc(hidden_states)
 
-            with prof_scope("router"):
-                weights, indices = self.router(flat)
+        mlp_out = self._mlp_block(mixed, prof_scope, actual_rows=actual_rows)
+        if defer_final_mix:
+            return mlp_out, hyper_input, inject
+        with prof_scope("mlp_inject"):
+            return inject_into_streams(mlp_out, hyper_input, inject)
 
-            with prof_scope("moe"):
-                routed = self.moe(self.layer_idx, flat, indices, weights)
+    def _mlp_block(self, mixed, prof_scope, *, actual_rows: int | None):
+        flat = mixed.reshape(-1, mixed.shape[-1])
+        with prof_scope("router"):
+            weights, indices = self.router(flat)
+        with prof_scope("moe"):
+            routed = self.moe(self.layer_idx, flat[:actual_rows], indices[:actual_rows], weights[:actual_rows])
+        with prof_scope("shared_expert"):
+            shared = self.shared_expert(flat)
+            shared = torch.sigmoid(prefill_linear(flat, self.shared_expert_gate)) * shared
 
-            with prof_scope("shared_expert"):
-                shared = self.shared_expert(flat)
-                shared = torch.sigmoid(
-                    prefill_linear(flat, self.shared_expert_gate)
-                ) * shared
+        mlp_out = (routed + shared[:actual_rows]).reshape(*mixed.shape[:-2], -1, mixed.shape[-1])
+        if self.all_reduce is not None:
+            with prof_scope("mlp_reduce"):
+                mlp_out = self.all_reduce(mlp_out)
+        if actual_rows is not None:
+            mlp_out = _pad_token_rows(mlp_out, mixed.shape[1])
+        return mlp_out
 
-            mlp_out = (routed + shared).reshape(mixed.shape)
-
+    def forward_iteration(
+        self,
+        hidden: torch.Tensor,
+        spans: Sequence[int],
+        caches: Sequence[Qwen4ExpCache],
+        histories: Sequence[torch.Tensor | None],
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        profiler,
+        *, reference_hc: bool = False, prefetched_ple=None,
+    ):
+        """Advance packed token rows; an FP16 prefill may carry pending HC and PLE work."""
+        prof_scope = profiler.scope if profiler else lambda _name: _noop_context()
+        actual_rows = sum(spans)
+        pending = None
+        if reference_hc and isinstance(hidden, tuple):
+            hidden, block, logits = hidden
+            pending = (block, logits)
+        with prof_scope(f"layer_{self.layer_idx}"):
+            if self.ple is not None:
+                if pending is not None:
+                    with prof_scope("attn_hc"):
+                        hidden = self.attn_hc.reference_combine(hidden, *pending)
+                    pending = None
+                with prof_scope("ple"):
+                    states = [cache.ple_states[self.layer_idx] for cache in caches]
+                    if (getattr(self.ple, "_ref_kv_proj", None) is not None and len(spans) == 1
+                            and 64 <= spans[0] <= 4096 and states[0].conv_state is not None):
+                        # The reference epilogue writes the combined streams; do not add hidden twice.
+                        hidden = self.ple.reference_iteration(hidden, spans, histories, states[0], prefetched_ple)
+                    elif prefetched_ple is None:
+                        hidden = hidden + self.ple.forward_iteration(hidden, spans, histories, states)
+                    else:
+                        hidden = hidden + self.ple.forward_iteration(hidden, spans, histories, states,
+                                                                    prefetched=prefetched_ple)
+            with prof_scope("attn_hc"):
+                if reference_hc:
+                    hyper_input, mixed, inject = self.attn_hc.reference_mix(hidden, pending)
+                else:
+                    mixed, hyper_input, inject = self.attn_hc(hidden)
+            with prof_scope("attention_gdn" if self.is_linear else "attention_qsa"):
+                partials = []
+                for rows, request in zip(mixed[:, :actual_rows].split(spans, dim=1), caches, strict=True):
+                    cache = request.layers[self.layer_idx]
+                    if self.is_linear:
+                        partial = self.attn(rows, cache)
+                    else:
+                        end = request.length + rows.shape[1]
+                        partial = self.attn(
+                            rows, cos[:, :end], sin[:, :end], cache, past_len=request.length,
+                        )
+                    partials.append(partial)
+                    if profiler is not None:
+                        for phase, seconds in self.attn.last_profile.items():
+                            profiler.add_external(f"attention_{phase}", seconds)
+                        self.attn.last_profile.clear()
+                attn_out = torch.cat(partials, dim=1)
             if self.all_reduce is not None:
-                with prof_scope("mlp_reduce"):
-                    mlp_out = self.all_reduce(mlp_out)
-
-            if defer_final_mix:
-                # `by_outer` carries the stream as its pieces and mixes them once at the end.
-                return mlp_out, hyper_input, inject
-            with prof_scope("mlp_inject"):
-                return inject_into_streams(mlp_out, hyper_input, inject)
+                with prof_scope("attn_reduce"):
+                    attn_out = self.all_reduce(attn_out)
+            if reference_hc:
+                with prof_scope("mlp_hc"):
+                    residual, mixed, injection = self.mlp_hc.reference_mix(hyper_input, (attn_out, inject))
+                return residual, self._mlp_block(mixed, prof_scope, actual_rows=actual_rows), injection
+            with prof_scope("attn_inject"):
+                hidden = inject_into_streams(_pad_token_rows(attn_out, hidden.shape[1]), hyper_input, inject)
+            return self._run_mlp(hidden, prof_scope, actual_rows=actual_rows)
 
 
 @dataclass
@@ -505,7 +640,7 @@ class TPShard:
 
 
 class Qwen4ExpModel:
-    """The 48-layer decoder stack with 4-stream hyper-connections."""
+    """The configured Qwen4 decoder stack with hyperconnection residual streams."""
 
     def __init__(
         self,
@@ -523,11 +658,18 @@ class Qwen4ExpModel:
     ) -> None:
         self.config = config
         self.layers = layers
+        self._ple_prefillers = {layer.layer_idx: lookup for layer in layers if layer is not None
+                                and (lookup := getattr(getattr(layer, "ple", None), "_prefill_lookup", None)) is not None}
+        self._needs_qsa_prefill_rope = any(getattr(getattr(layer, "attn", None), "_fused_rope_prefill", False)
+                                          for layer in layers)
         self.embed_tokens = embed_tokens
         self.lm_head = lm_head
         self.final_mixer = final_mixer
         self.device = device
         self.dtype = dtype
+        # Set once by the formal serving backend before it publishes readiness.
+        # Direct runtime callers keep the tiered cache's legacy environment defaults.
+        self._tiered_qsa_launch = None
         self.profiler = profiler
         #: ``layers`` is full length with ``None`` at the slots this stage does not own, so an entry
         #: index is always the absolute layer id. Under ``pp_size == 1`` nothing is ``None``.
@@ -548,14 +690,23 @@ class Qwen4ExpModel:
         """The layers this rank actually holds, in order, with the placeholders dropped."""
         return [layer for layer in self.layers if layer is not None]
 
-    def make_cache(self, batch_size: int, max_seq_len: int) -> Qwen4ExpCache:
+    def make_cache(
+        self, batch_size: int, max_seq_len: int, *, tiered: bool = False,
+    ) -> Qwen4ExpCache:
+        if tiered and (batch_size != 1 or not 0 < max_seq_len <= self.config.max_position_embeddings):
+            raise ValueError("a tiered request needs one lane within the native context")
+        tiered_qsa_launch = self._tiered_qsa_launch if tiered else None
         # One slot per absolute layer id, `None` where this stage owns no layer -- the same
         # convention as `self.layers`, so `cache.layers[idx]` stays valid for the id it is asked for.
         cache = Qwen4ExpCache(
             layers=[
+                layer.make_cache(batch_size, max_seq_len, self.device, self.dtype, tiered=True,
+                                 tiered_qsa_launch=tiered_qsa_launch)
+                if tiered_qsa_launch is not None and layer is not None else
+                layer.make_cache(batch_size, max_seq_len, self.device, self.dtype, tiered=True)
+                if tiered and layer is not None else
                 layer.make_cache(batch_size, max_seq_len, self.device, self.dtype)
-                if layer is not None
-                else None
+                if layer is not None else None
                 for layer in self.layers
             ],
             ple_states={
@@ -566,6 +717,7 @@ class Qwen4ExpModel:
                 for idx, layer in enumerate(self.layers)
                 if layer is not None and layer.ple is not None
             },
+            iteration_limit=max_seq_len if tiered else 0,
         )
         cache.ple_token_history = torch.full(
             (batch_size, self.config.ngram_size - 1),
@@ -573,6 +725,125 @@ class Qwen4ExpModel:
             dtype=torch.long, device="cpu",
         )
         return cache
+
+    def prepare_iteration_rope(self, capacity: int) -> tuple[torch.Tensor, torch.Tensor]:
+        """Build one absolute-position RoPE table per rank, shared by all text lanes."""
+        if not 0 < capacity <= self.config.max_position_embeddings:
+            raise ValueError("iteration RoPE capacity exceeds the native context")
+        tables = getattr(self, "_iteration_rope", None)
+        old_width = tables[0].shape[1] if tables is not None else 0
+        if old_width >= capacity:
+            return tables
+        # Chunk construction so FP32 trigonometric intermediates do not scale with full context.
+        dim = self.config.rotary_dim
+        cos = torch.empty((1, capacity, dim), device=self.device, dtype=self.dtype)
+        sin = torch.empty_like(cos)
+        if tables is not None:
+            cos[:, :old_width].copy_(tables[0])
+            sin[:, :old_width].copy_(tables[1])
+        for start in range(old_width, capacity, 16384):
+            end = min(start + 16384, capacity)
+            rows = torch.arange(start, end, device=self.device).view(1, -1)
+            c, s = self.rope(rows, self.dtype)
+            cos[:, start:end].copy_(c)
+            sin[:, start:end].copy_(s)
+        self._iteration_rope = (cos, sin)
+        if self._needs_qsa_prefill_rope:
+            # Pack once per rank, not once per layer/span. The text prefill op is
+            # bounded to 4K even when the normal RoPE tables cover 1M positions.
+            limit, half = min(capacity, 4096), dim // 2
+            packed = torch.cat((cos[0, :limit, :half], sin[0, :limit, :half]), dim=-1)
+            for layer in self.local_layers:
+                if getattr(layer.attn, "_fused_rope_prefill", False):
+                    layer.attn._iteration_text_rope = (cos, sin, packed)
+        return self._iteration_rope
+
+    def forward_iteration(
+        self,
+        token_rows: Sequence[torch.Tensor],
+        caches: Sequence[Qwen4ExpCache],
+        emit: Sequence[bool],
+    ) -> torch.Tensor | None:
+        """Forward a ragged tick with one shared weight read path and append-only lane caches.
+
+        Token rows remain on CPU until embedding so PLE never has to copy the prompt back.
+        Attention and convolution advance each individual history; the common projections,
+        expert route matrix, collectives and vocabulary head operate on packed token rows.
+        The logits are for the last input token of each emitting lane, in input lane order.
+        """
+        if self.pp_size != 1 or self.mtp is not None:
+            raise ValueError("Qwen4 iteration requires an unpipelined trunk without MTP")
+        if not 1 <= len(caches) <= 4 or len(token_rows) != len(caches) or len(emit) != len(caches):
+            raise ValueError("iteration needs one to four matched token rows, caches and emit flags")
+        if len({id(cache) for cache in caches}) != len(caches):
+            raise ValueError("iteration cannot share a mutable cache between requests")
+        spans = []
+        for row, cache in zip(token_rows, caches, strict=True):
+            if (row.device.type != "cpu" or row.dtype != torch.long or row.ndim != 2
+                    or row.shape[0] != 1 or not row.numel()):
+                raise ValueError("each lane needs one nonempty CPU int64 token row")
+            if not 0 <= cache.length < cache.length + row.shape[1] <= cache.iteration_limit:
+                raise ValueError("iteration would write past the request's reserved context")
+            spans.append(row.shape[1])
+        histories: list[torch.Tensor | None] = [None] * len(caches)
+        ngram_tail = self.config.ngram_size - 1
+        if any(layer.ple is not None for layer in self.local_layers):
+            histories = [torch.cat((cache.ple_token_history, row), dim=1)
+                         for cache, row in zip(caches, token_rows, strict=True)]
+        width = max(cache.iteration_limit for cache in caches)
+        cos, sin = self.prepare_iteration_rope(width)
+        ids = torch.cat(tuple(token_rows), dim=1)
+        hidden = self.embed_tokens(ids).to(self.dtype).repeat(1, 1, self.config.hc_count)
+        # Keep a single GEMM/SIMT reduction geometry for widths one through four. On SM75,
+        # selecting a different BF16 kernel when a lane joins can change a near-tied greedy token.
+        # Padded rows are never evaluated by GDN/QSA, routed experts, or sampling.
+        if all(span == 1 for span in spans):
+            hidden = _pad_token_rows(hidden, 4)
+        reference_hc = bool(getattr(self.final_mixer, "_reference_hc", False)) and min(spans) >= 64
+        layers = self.local_layers
+        # Only one-lane, wide prefill can start a TP2 lookup. Its result belongs
+        # to this call, not the layer, so an exception cannot leave a stale ticket
+        # for a later request. Start it one layer ahead, as in the reference.
+        lookup = self._ple_prefillers if (len(spans) == 1 and 64 <= spans[0] <= 4096) else None
+        upcoming = None
+        if lookup and layers and layers[0].layer_idx in lookup:
+            upcoming = lookup[layers[0].layer_idx].start(histories, spans)
+        for i, layer in enumerate(layers):
+            prefetched, upcoming = upcoming, None
+            if lookup and i + 1 < len(layers) and layers[i + 1].layer_idx in lookup:
+                upcoming = lookup[layers[i + 1].layer_idx].start(histories, spans)
+            if prefetched is not None:
+                hidden = layer.forward_iteration(hidden, spans, caches, histories, cos, sin, self.profiler,
+                                                 reference_hc=reference_hc, prefetched_ple=prefetched)
+            elif reference_hc:
+                hidden = layer.forward_iteration(hidden, spans, caches, histories, cos, sin, self.profiler,
+                                                 reference_hc=True)
+            else:
+                hidden = layer.forward_iteration(hidden, spans, caches, histories, cos, sin, self.profiler)
+
+        sample_hidden = None
+        if reference_hc:
+            # The pinned model completes the final mixer on all rows, including a
+            # non-emitting chunk. Keep those GEMM shapes when comparing arithmetic.
+            residual, block, inject = hidden
+            _, sample_hidden, _ = self.final_mixer.reference_mix(residual, (block, inject))
+        emit_rows = []
+        end = 0
+        for cache, span, history, emits in zip(caches, spans, histories, emit, strict=True):
+            end += span
+            cache.length += span
+            if history is not None:
+                cache.ple_token_history = history[:, history.shape[1] - ngram_tail:].clone()
+            if emits:
+                emit_rows.append(end - 1)
+        if not emit_rows:
+            return None
+        if sample_hidden is not None:
+            selected = sample_hidden.index_select(1, torch.tensor(emit_rows, device=sample_hidden.device))
+            return row_invariant_linear(selected, self.lm_head)[0].contiguous()
+        selected = hidden.index_select(1, torch.tensor(emit_rows, device=hidden.device))
+        logits = row_invariant_linear(self.final_mixer(_pad_token_rows(selected, 4)), self.lm_head)
+        return logits[0, :len(emit_rows)].contiguous()
 
     def _rope_cache(
         self,

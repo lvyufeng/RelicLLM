@@ -1,0 +1,155 @@
+{
+  "schema": "qwen4-full-output-repeat-controls-v1",
+  "prompt_sha256": [
+    "0802a0207c2f2c83a40c653a7ea6f358de20d9392743fd4165d5a54bcda13205",
+    "3920ec405a3c9d3f64ad26a474c3aacfaf356e170039254b8081f9dbc1385f3f",
+    "2a46285bf460cf6b1c20e9c4f066e63d80f871b5ff540262506158702b6d5b27"
+  ],
+  "arms": {
+    "baseline": {
+      "files": [
+        "benches/4k128-base.json",
+        "controls/baseline-1.json",
+        "controls/baseline-2.json"
+      ],
+      "median_ttft_s": [
+        3.8055578470230103,
+        4.422867048997432,
+        3.7086393440840766
+      ],
+      "paired": {
+        "0-1": [
+          {
+            "first_mismatch_1based": null,
+            "ids_at_first_mismatch": null,
+            "n_different_positions": 0
+          },
+          {
+            "first_mismatch_1based": null,
+            "ids_at_first_mismatch": null,
+            "n_different_positions": 0
+          },
+          {
+            "first_mismatch_1based": null,
+            "ids_at_first_mismatch": null,
+            "n_different_positions": 0
+          }
+        ],
+        "0-2": [
+          {
+            "first_mismatch_1based": null,
+            "ids_at_first_mismatch": null,
+            "n_different_positions": 0
+          },
+          {
+            "first_mismatch_1based": null,
+            "ids_at_first_mismatch": null,
+            "n_different_positions": 0
+          },
+          {
+            "first_mismatch_1based": null,
+            "ids_at_first_mismatch": null,
+            "n_different_positions": 0
+          }
+        ],
+        "1-2": [
+          {
+            "first_mismatch_1based": null,
+            "ids_at_first_mismatch": null,
+            "n_different_positions": 0
+          },
+          {
+            "first_mismatch_1based": null,
+            "ids_at_first_mismatch": null,
+            "n_different_positions": 0
+          },
+          {
+            "first_mismatch_1based": null,
+            "ids_at_first_mismatch": null,
+            "n_different_positions": 0
+          }
+        ]
+      }
+    },
+    "ref-ar": {
+      "files": [
+        "benches/4k128-ar.json",
+        "controls/ref-ar-1.json",
+        "controls/ref-ar-2.json"
+      ],
+      "median_ttft_s": [
+        1.2925376170314848,
+        1.3076838770648465,
+        1.3110035100253299
+      ],
+      "paired": {
+        "0-1": [
+          {
+            "first_mismatch_1based": null,
+            "ids_at_first_mismatch": null,
+            "n_different_positions": 0
+          },
+          {
+            "first_mismatch_1based": 5,
+            "ids_at_first_mismatch": [
+              4,
+              15
+            ],
+            "n_different_positions": 84
+          },
+          {
+            "first_mismatch_1based": 1,
+            "ids_at_first_mismatch": [
+              271,
+              220
+            ],
+            "n_different_positions": 128
+          }
+        ],
+        "0-2": [
+          {
+            "first_mismatch_1based": null,
+            "ids_at_first_mismatch": null,
+            "n_different_positions": 0
+          },
+          {
+            "first_mismatch_1based": 5,
+            "ids_at_first_mismatch": [
+              4,
+              15
+            ],
+            "n_different_positions": 84
+          },
+          {
+            "first_mismatch_1based": 1,
+            "ids_at_first_mismatch": [
+              271,
+              220
+            ],
+            "n_different_positions": 128
+          }
+        ],
+        "1-2": [
+          {
+            "first_mismatch_1based": null,
+            "ids_at_first_mismatch": null,
+            "n_different_positions": 0
+          },
+          {
+            "first_mismatch_1based": null,
+            "ids_at_first_mismatch": null,
+            "n_different_positions": 0
+          },
+          {
+            "first_mismatch_1based": 2,
+            "ids_at_first_mismatch": [
+              15,
+              16
+            ],
+            "n_different_positions": 1
+          }
+        ]
+      }
+    }
+  }
+}

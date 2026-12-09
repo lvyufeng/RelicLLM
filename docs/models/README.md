@@ -34,6 +34,7 @@ This table is the runtime status and nothing else, so a row stays scannable.
 | [MiMo-V2.6-Flash](mimo-v2.6-flash.md) | 9 global + 39 sliding-window, MoE | Safetensors FP8 + MXFP4 | `--backend mimo`, host expert bank, TP4 | Text + server | [Design](../architecture/mimo_v2_6_flash_design.md) |
 | [Xing4.0-29B-A4B](xing4.0-29b-a4b.md) | MLA + matrix hyper-connection, 64-expert MoE | GGUF `IQ4_NL` | `--backend xing4`, **one card**, experts resident | Text + server | [Design](../architecture/xing4_0_29b_a4b_design.md) |
 | [Qwen3.8-Flash-Next](qwen3.8-flash-next.md) | GatedDeltaNet + QSA hybrid, 512-expert MoE | Safetensors BF16 | `--backend qwen4_exp`, host expert shard, TP4 | Text + server | [Performance](../performance/qwen4_exp_performance.md) |
+| [Qwen4-35B-A3B](qwen4-35b-a3b.md) | GatedDeltaNet + QSA hybrid, 256-expert MoE + Engram | ModelOpt Safetensors, NVFP4 experts + FP8 Engram | `--backend qwen4_exp`, resident experts, TP2 | Text + server | [Design](../architecture/qwen4_35b_a3b_tp2.md) |
 
 The **Design doc** column points at the engineering record for that model: what its runtime does and why, the measurements behind each design choice, and the probes those numbers come from. It lives under `docs/architecture/`, not next to the guides, because it is written for changing the runtime rather than for running it.
 

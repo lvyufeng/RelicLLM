@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
 import re
 import threading
+from array import array
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from urllib import error, request
@@ -56,6 +59,7 @@ class ContractBackend(BackendBase):
 
     def stream(self, req):
         self._begin_request(req.request_id)
+        self.seen.append(req)
         try:
             if self._fail:
                 yield TokenEvent(req.request_id, text="o", token_id=11)
@@ -168,14 +172,63 @@ def test_shared_server_routes_chat_and_completions():
 def test_completion_streaming_uses_text_completion_chunks():
     server, base = _server()
     try:
-        raw = _post_raw(base, "/v1/completions", {"prompt": "hi", "stream": True})
+        for metric in ("requests_total", "requests_active"):
+            assert _metric_value(_metrics(base), metric) == 0
+        raw = _post_raw(base, "/v1/completions", {"prompt": [123, 0], "stream": True})
+        assert server.backend.seen[-1].prompt_tokens == [123, 0]
         payloads = [line[len("data: "):] for line in raw.splitlines() if line.startswith("data: ")]
         assert payloads[-1] == "[DONE]"
         chunks = [json.loads(item) for item in payloads if item != "[DONE]"]
         assert all(chunk["object"] == "text_completion" for chunk in chunks)
         assert "".join(chunk["choices"][0]["text"] for chunk in chunks) == "ok"
+        assert [chunk["token_id"] for chunk in chunks] == [11, 12]
         assert chunks[-1]["choices"][0]["finish_reason"] == "stop"
         assert chunks[-1]["usage"]["completion_tokens"] == 2
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_four_native_window_prompts_reach_the_stream_backend_without_truncation():
+    # This checks HTTP parsing/transport, not model capacity or packed decode.
+    prompt_size = 1_048_576 - 64
+    admitted = threading.Barrier(4)
+    expected = {}
+    payloads = {}
+    for lane in range(4):
+        request_id = f"native-window-{lane}"
+        ids = array("I", [12345 + lane, 247, 5482, 910, 100500, 64, 300, 3982]) * (prompt_size // 8)
+        expected[request_id] = hashlib.sha256(ids).hexdigest()
+        payloads[request_id] = json.dumps({
+            "request_id": request_id, "prompt": ids.tolist(), "max_tokens": 64, "stream": True,
+        }, separators=(",", ":")).encode("ascii")
+
+    class CheckingBackend(ContractBackend):
+        def stream(self, req):
+            assert req.prompt is None and len(req.prompt_tokens) == prompt_size
+            assert req.sampling_params.max_tokens == 64
+            assert hashlib.sha256(array("I", req.prompt_tokens)).hexdigest() == expected[req.request_id]
+            admitted.wait(timeout=30)
+            yield TokenEvent(req.request_id, text="ok", token_id=11,
+                             finish_reason="stop", usage=Usage(prompt_size, 1))
+
+    server, base = _server(backend=CheckingBackend())
+    try:
+        def post(item):
+            request_id, payload = item
+            req = request.Request(base + "/v1/completions", data=payload,
+                                  headers={"Content-Type": "application/json"}, method="POST")
+            with request.urlopen(req, timeout=30) as response:
+                events = [line[len(b"data: "):] for line in response.read().splitlines()
+                          if line.startswith(b"data: ")]
+            chunk, done = events
+            assert done == b"[DONE]"
+            chunk = json.loads(chunk)
+            assert chunk["id"] == request_id and chunk["token_id"] == 11
+            assert chunk["usage"]["prompt_tokens"] == prompt_size
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(post, payloads.items()))
     finally:
         server.shutdown()
         server.server_close()
@@ -325,7 +378,9 @@ def test_invalid_chat_and_completion_bodies_are_rejected():
             ("/v1/chat/completions", {"messages": []}),
             ("/v1/chat/completions", {"messages": ["hi"]}),
             ("/v1/completions", {"prompt": ""}),
-            ("/v1/completions", {"prompt": [1]}),
+            ("/v1/completions", {"prompt": [1, "text"]}),
+            ("/v1/completions", {"prompt": [-1]}),
+            ("/v1/completions", {"prompt": [True]}),
         ):
             try:
                 _post(base, path, body)

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import os
+from collections.abc import Sequence
 
 import torch
 import torch.nn.functional as F
@@ -22,6 +23,13 @@ from relicllm.models.qwen4_exp.layers import (
     row_invariant_conv1d,
     row_invariant_verify_enabled,
 )
+from relicllm.models.qwen4_exp.qsa_dense import (
+    chunked_gathered_sparse_gqa,
+    covered_sparse_gqa,
+    union_dense_sparse_gqa,
+    union_exact_sparse_gqa,
+)
+from relicllm.models.qwen4_exp.tiered_qsa import TieredQSACache
 from relicllm.runtime.ops import load_ops
 
 
@@ -804,6 +812,30 @@ class GatedDeltaNet:
         self.in_proj_z = weights["in_proj_z"]
         self.in_proj_b = weights["in_proj_b"]
         self.in_proj_a = weights["in_proj_a"]
+        #: The four input projections row-concatenated into one weight, or ``None``.
+        #:
+        #: **Measured, and it does not pay. Off by default.** In isolation the four GEMMs cost
+        #: 0.1501 ms and one concatenated GEMM costs 0.0497 ms, a 3.02x win worth 3.01 ms/token.
+        #: Inside the real layer it is 1.00x: 1.0798 / 1.0638 ms for four against 1.0694 / 1.0776
+        #: for one. The total bytes read are the same either way, and the real call's launches
+        #: overlap the preceding kernel's tail, so the latency the isolated measurement exposed
+        #: was never there to remove.
+        #:
+        #: Kept because it is the honest record of a plausible idea that did not survive contact
+        #: with the layer, and because the flag makes it easy to re-check after a kernel change.
+        #: The same trap caught the depthwise conv rewrite: cuDNN was already 1.17x from optimal
+        #: and a hand-written version was 3.5x worse.
+        self._in_proj_fused: torch.Tensor | None = None
+        self._in_proj_widths: tuple[int, int, int, int] = ()
+        if (os.environ.get("POCKETLLM_QWEN4_GDN_IN_PROJ_FUSED", "0") == "1"
+                and not row_invariant_verify_enabled(1)):
+            self._in_proj_widths = (
+                self.in_proj_qkv.shape[0], self.in_proj_z.shape[0],
+                self.in_proj_b.shape[0], self.in_proj_a.shape[0],
+            )
+            self._in_proj_fused = torch.cat(
+                (self.in_proj_qkv, self.in_proj_z, self.in_proj_b, self.in_proj_a), dim=0
+            ).contiguous()
         self.conv1d_weight = weights["conv1d"]  # (conv_dim, 1, kernel)
         self.dt_bias = weights["dt_bias"]
         self.A_log = weights["A_log"]
@@ -814,6 +846,24 @@ class GatedDeltaNet:
         self.cuda_rule_enabled = os.environ.get(
             "POCKETLLM_QWEN4_GDN_CUDA", "1"
         ).lower() in {"1", "true", "yes"}
+        self._flashqla_prefill = os.environ.get("POCKETLLM_QWEN4_FLASHQLA_PREFILL", "0") == "1"
+        self._prep_prefill = (os.environ.get("POCKETLLM_QWEN4_GDN_PREP_PREFILL", "0") == "1"
+                              and self._flashqla_prefill and self.cuda_rule_enabled
+                              and self.in_proj_qkv.is_cuda and self.in_proj_qkv.dtype is torch.float16
+                              and self.norm.activation == "sigmoid" and self.head_k_dim == self.head_v_dim == 128
+                              and torch.cuda.get_device_capability(self.in_proj_qkv.device) == (7, 5))
+        self._ref_conv_prefill = os.environ.get("POCKETLLM_QWEN4_GDN_CONV_PREFILL") == "1"
+        if self._ref_conv_prefill and (not self._prep_prefill or self.conv_kernel_size != 4):
+            raise ValueError("Qwen4 GDN conv prefill requires the SM75 FP16 GDN prep path and four taps")
+        if self._prep_prefill:
+            # The pinned non-interleaved Qwen4 worker uses two separate projections:
+            # [q, k, v, z] and [b, a]. Keep ordinary decode weights as views, not copies.
+            if self._in_proj_fused is not None:
+                raise ValueError("GDN reference prefill and GDN_IN_PROJ_FUSED are alternative projection layouts")
+            self._qkvz = torch.cat((self.in_proj_qkv, self.in_proj_z))
+            self._ba = torch.cat((self.in_proj_b, self.in_proj_a))
+            self.in_proj_qkv, self.in_proj_z = self._qkvz.split((self.in_proj_qkv.shape[0], self.in_proj_z.shape[0]))
+            self.in_proj_b, self.in_proj_a = self._ba.chunk(2)
         self.last_profile: dict[str, float] = {}
 
     def __call__(self, hidden_states: torch.Tensor, cache: GatedDeltaNetCache | None) -> torch.Tensor:
@@ -829,51 +879,81 @@ class GatedDeltaNet:
             torch.cuda.synchronize(hidden_states.device)
             started = time.perf_counter()
 
-        mixed_qkv = prefill_linear(hidden_states, self.in_proj_qkv).transpose(1, 2)  # (b, conv_dim, seq)
-        z = prefill_linear(hidden_states, self.in_proj_z).reshape(batch_size, seq_len, -1, self.head_v_dim)
-        b = prefill_linear(hidden_states, self.in_proj_b)
-        a = prefill_linear(hidden_states, self.in_proj_a)
+        _state_log = getattr(cache, "state_log", None)
+        use_flashqla = (self._flashqla_prefill and self.cuda_rule_enabled and seq_len >= 64
+                        and _state_log is None and _state_slots(cache) is None
+                        and self.head_k_dim == self.head_v_dim == 128
+                        and hidden_states.is_cuda and hidden_states.dtype in (torch.float16, torch.bfloat16)
+                        and torch.cuda.get_device_capability(hidden_states.device) == (7, 5))
+        use_prep = (self._prep_prefill and use_flashqla and batch_size == 1
+                    and hidden_states.dtype is torch.float16)
+        if use_prep:
+            qkv, z = F.linear(hidden_states, self._qkvz).split((self.in_proj_qkv.shape[0], self.value_dim), -1)
+            mixed_qkv = qkv.transpose(1, 2)
+            z = z.reshape(1, seq_len, self.num_v_heads, self.head_v_dim)
+            b, a = F.linear(hidden_states, self._ba).chunk(2, dim=-1)
+        elif self._in_proj_fused is not None:
+            # One GEMM against the row-concatenated [qkv; z; b; a] weight instead of four. At
+            # decode all four cost the same ~0.08 ms however large they are -- in_proj_b is
+            # 0.06 MiB and in_proj_qkv is 16 MiB, and caching either saves 0.08 ms -- so they are
+            # launch-bound, not bandwidth-bound, and the win is three launches.
+            #
+            # Measured at the serving batch of 4: 0.1501 ms for four GEMMs against 0.0497 ms for
+            # one, 3.02x, which is 3.01 ms/token over 30 layers. qkv and z come back bit-identical;
+            # b and a differ by 3.1e-2 on a 1.6e2 reference, which is FP16 rounding from a different
+            # cuBLAS tile, so this stays opt-in until the tokens are checked.
+            packed = prefill_linear(hidden_states, self._in_proj_fused)
+            qkv_w, z_w, b_w, a_w = self._in_proj_widths
+            mixed_qkv = packed[..., :qkv_w].transpose(1, 2)
+            z = packed[..., qkv_w : qkv_w + z_w].reshape(batch_size, seq_len, -1, self.head_v_dim)
+            b = packed[..., qkv_w + z_w : qkv_w + z_w + b_w]
+            a = packed[..., qkv_w + z_w + b_w :]
+        else:
+            mixed_qkv = prefill_linear(hidden_states, self.in_proj_qkv).transpose(1, 2)
+            z = prefill_linear(hidden_states, self.in_proj_z).reshape(batch_size, seq_len, -1, self.head_v_dim)
+            b = prefill_linear(hidden_states, self.in_proj_b)
+            a = prefill_linear(hidden_states, self.in_proj_a)
         if profile:
             torch.cuda.synchronize(hidden_states.device)
             after_projection = time.perf_counter()
 
-        conv_weight = self.conv1d_weight.squeeze(1)
-        channels = conv_weight.shape[0]
-        if cache is not None:
-            # Prepend the cached window so the causal conv sees real history, then
-            # keep only the new positions and refresh the window.
-            window = _state_at(cache, "conv_state")
-            padded = torch.cat([window.to(mixed_qkv.dtype), mixed_qkv], dim=-1)
-            # In place when the state already exists: rebinding it would leave the old buffer --
-            # the one a captured step recorded the address of -- written and unreferenced, and the
-            # cache pointing at a tensor no kernel had touched.
-            _update_state(cache, "conv_state", padded[:, :, -(self.conv_kernel_size - 1) :])
-            conv_in = padded
+        if use_prep and self._ref_conv_prefill and seq_len <= 4096 and cache is not None:
+            from relic_core.kernels.qwen4_gdn_conv_sm75 import causal_conv_prefill
+
+            # Read directly from the strided QKV part of the merged [Q,K,V,Z]
+            # projection. The reference applies SiLU to its FP32 accumulator
+            # before rounding to FP16. The same raw input carry feeds decode.
+            mixed_qkv = causal_conv_prefill(qkv[0], self.conv1d_weight, cache.conv_state,
+                                            has_initial_state=cache.initialized).unsqueeze(0)
         else:
-            conv_in = F.pad(mixed_qkv, (self.conv_kernel_size - 1, 0))
-        conv_out = row_invariant_conv1d(conv_in, conv_weight.unsqueeze(1), None, padding=0, groups=channels)
-        mixed_qkv = F.silu(conv_out[:, :, -seq_len:])
+            if cache is not None:
+                # Prepend the cached window and refresh the same allocation used by captured steps.
+                window = _state_at(cache, "conv_state")
+                conv_in = torch.cat([window.to(mixed_qkv.dtype), mixed_qkv], dim=-1)
+                _update_state(cache, "conv_state", conv_in[:, :, -(self.conv_kernel_size - 1) :])
+            else:
+                conv_in = F.pad(mixed_qkv, (self.conv_kernel_size - 1, 0))
+            conv_out = row_invariant_conv1d(conv_in, self.conv1d_weight, None, padding=0,
+                                            groups=self.conv1d_weight.shape[0])
+            mixed_qkv = F.silu(conv_out[:, :, -seq_len:]).transpose(1, 2)
         if profile:
             torch.cuda.synchronize(hidden_states.device)
             after_conv = time.perf_counter()
 
-        mixed_qkv = mixed_qkv.transpose(1, 2)
-        query, key, value = torch.split(
-            mixed_qkv, [self.key_dim, self.key_dim, self.value_dim], dim=-1
-        )
-        query = query.reshape(batch_size, seq_len, -1, self.head_k_dim)
-        key = key.reshape(batch_size, seq_len, -1, self.head_k_dim)
-        value = value.reshape(batch_size, seq_len, -1, self.head_v_dim)
+        if use_prep:
+            from relic_core.kernels.qwen4_gdn_prefill_sm75 import fused_post_conv_prep, gated_rms_norm
 
-        beta = b.sigmoid()
-        # float32 on A_log: in bf16 exp() of a large magnitude saturates to inf.
-        #
-        # The widening is of a *weight*, so it is the same value every step: done here it was two
-        # conversions a layer, seventy-two a token, of tensors that never change.  It is kept per
-        # device so a model that is moved still widens the tensor it is holding.
-        g = self._neg_exp_a_log() * F.softplus(
-            a.float() + self._fp32_weight("dt_bias")
-        )
+            prepared = fused_post_conv_prep(mixed_qkv[0].contiguous(), a[0], b[0],
+                                            self._fp32_weight("A_log"), self.dt_bias, self.num_k_heads)
+            query, key, value, g, beta = (t.unsqueeze(0) for t in prepared)
+        else:
+            query, key, value = torch.split(mixed_qkv, [self.key_dim, self.key_dim, self.value_dim], dim=-1)
+            query = query.reshape(batch_size, seq_len, -1, self.head_k_dim)
+            key = key.reshape(batch_size, seq_len, -1, self.head_k_dim)
+            value = value.reshape(batch_size, seq_len, -1, self.head_v_dim)
+            beta = b.float().sigmoid() if use_flashqla else b.sigmoid()
+            # Widen the static weight once; the native/verify path retains its original rounding.
+            g = self._neg_exp_a_log() * F.softplus(a.float() + self._fp32_weight("dt_bias"))
 
         initial_state = _state_at(cache, "recurrent_state")
         # The fused scan used to be prefill-only (`seq_len > 1`), which left a decode step running
@@ -904,15 +984,34 @@ class GatedDeltaNet:
         # branch to get a log also changed the arithmetic of the verify forward, and its rows then
         # stopped agreeing with what plain decode would have answered. The fused path can hand the
         # states over itself, so it is taken either way and the numbers do not move.
-        _state_log = getattr(cache, "state_log", None) if cache is not None else None
         _want_states = _state_log is not None and seq_len > 1
-        cuda_result = (
-            cuda_gated_delta_rule(
-                query, key, value, g, beta, initial_state, with_states=_want_states
+        if use_flashqla:
+            try:
+                from relic_core.kernels.qwen4_flashqla_sm75 import (
+                    flashqla_legacy_chunk_gated_delta_rule,
+                )
+            except ImportError as exc:
+                raise RuntimeError("FlashQLA prefill needs the SM75 relic-core op") from exc
+
+            # The upstream op overwrites its FP32 [V, K] carry. Force a copy even
+            # if the transposed view is already contiguous; publish only on success.
+            carry = (
+                None if initial_state is None
+                else initial_state.transpose(-1, -2).clone(memory_format=torch.contiguous_format)
             )
-            if self.cuda_rule_enabled and (seq_len > 1 or _gdn_decode_fused)
-            else None
-        )
+            output, carry = flashqla_legacy_chunk_gated_delta_rule(
+                query, key, value, g, beta, initial_state=carry,
+                output_final_state=True, use_qk_l2norm_in_kernel=not use_prep,
+            )
+            cuda_result = output, carry.transpose(-1, -2)
+        else:
+            cuda_result = (
+                cuda_gated_delta_rule(
+                    query, key, value, g, beta, initial_state, with_states=_want_states
+                )
+                if self.cuda_rule_enabled and (seq_len > 1 or _gdn_decode_fused)
+                else None
+            )
         if cuda_result is None:
             repeat = self.num_v_heads // self.num_k_heads
             if repeat > 1:
@@ -926,8 +1025,7 @@ class GatedDeltaNet:
             if log is not None and seq_len > 1:
                 # Two rolling values have to be recoverable per position, not just one: the
                 # recurrence (returned by the rule) and the depthwise conv's window, which is the
-                # tail of the conv input.  The window is a slice of `padded`, so it is read off
-                # rather than recorded by the rule.
+                # tail of the padded conv input. Read that window rather than recording it separately.
                 log.clear()
                 rec_log: list = []
                 rule = chunk_gated_delta_rule
@@ -936,9 +1034,9 @@ class GatedDeltaNet:
                 )
                 span = self.conv_kernel_size - 1
                 for j in range(seq_len):
-                    end = padded.shape[-1] - seq_len + j + 1
+                    end = conv_in.shape[-1] - seq_len + j + 1
                     log.append((
-                        padded[:, :, end - span : end],
+                        conv_in[:, :, end - span : end],
                         rec_log[j] if j < len(rec_log) else last_state,
                     ))
             else:
@@ -966,9 +1064,13 @@ class GatedDeltaNet:
             _update_state(cache, "recurrent_state", last_state)
             cache.initialized = True
 
-        core_attn_out = self.norm(
-            core_attn_out.reshape(-1, self.head_v_dim), z.reshape(-1, self.head_v_dim)
-        ).reshape(batch_size, seq_len, -1)
+        norm_input = core_attn_out.reshape(-1, self.head_v_dim)
+        norm_gate = z.reshape(-1, self.head_v_dim)
+        if use_prep:
+            norm_out = gated_rms_norm(norm_input, norm_gate, self.norm.weight, self.norm.eps)
+        else:
+            norm_out = self.norm(norm_input, norm_gate)
+        core_attn_out = norm_out.reshape(batch_size, seq_len, -1)
         output = prefill_linear(core_attn_out, self.out_proj)
         if profile:
             torch.cuda.synchronize(hidden_states.device)
@@ -1485,17 +1587,396 @@ class QSAAttention:
         self.q_norm = RMSNorm(weights["q_norm"], config.rms_norm_eps)
         self.k_norm = RMSNorm(weights["k_norm"], config.rms_norm_eps)
         self.indexer = QSAIndexer(config, weights, n_heads=indexer_heads)
+        self._prefill_qkvi = None
+        if (os.environ.get("POCKETLLM_QWEN4_QSA_PACKED_PROJ", "0") == "1"
+                and self.q_proj.is_cuda and self.q_proj.dtype is torch.float16
+                and torch.cuda.get_device_capability(self.q_proj.device) == (7, 5)):
+            # The reference GEMM produces [interleaved Q/gate, K, V, replicated index Q/K].
+            # Decode keeps the individual projections; retain rows as views of the same weight.
+            parts = (self.q_proj, self.k_proj, self.v_proj, self.indexer.qk_proj)
+            self._qkvi_widths = tuple(p.shape[0] for p in parts)
+            self._prefill_qkvi = torch.cat(parts)
+            self.q_proj, self.k_proj, self.v_proj, self.indexer.qk_proj = self._prefill_qkvi.split(self._qkvi_widths)
+        self._iteration_text_rope = None  # Published by prepare_iteration_rope for the FP16 text path.
+        self._fused_rope_prefill = os.environ.get("POCKETLLM_QWEN4_QSA_ROPE_PREFILL") == "1"
+        if self._fused_rope_prefill and self._prefill_qkvi is None:
+            raise ValueError("Qwen4 QSA RoPE prefill requires the FP16 SM75 packed QSA projection")
         self.last_profile: dict[str, float] = {}
+        #: Opt-in sub-phase attribution inside the tiered lane, off unless asked for. It adds a
+        #: device synchronize per phase, so a run that reports these is slower than the run it
+        #: describes and must never be quoted as a speed.
+        self._fine_profile = os.environ.get("POCKETLLM_QWEN4_QSA_PHASE_PROFILE", "0").lower() in {
+            "1", "true", "yes",
+        }
+        #: Which evaluation form the sparse tile uses. Default ``exact``: it scores once against
+        #: the staged union bank instead of once per query row, keeps the eager value-reduction
+        #: order, and is **bit-identical** to the tile loop it replaces (measured max difference
+        #: exactly 0) at 8.7-12.2x on the kernel and 1.35x end to end. ``union`` additionally
+        #: aggregates probabilities onto union columns before the value GEMM, which reorders
+        #: that one sum: 6.1e-05 max drift, and it flipped a generated token on a random-token
+        #: prompt even though it was not faster. ``off`` restores the eager tile loop.
+        self._union_dense = os.environ.get("POCKETLLM_QWEN4_QSA_UNION_DENSE", "exact").strip().lower()
+        if self._union_dense in {"0", "false", "no"}:
+            self._union_dense = ""
+        self._paged_prefill = os.environ.get("POCKETLLM_QWEN4_QSA_PAGED_PREFILL", "0") == "1"
+        self._paged_indexer = os.environ.get("POCKETLLM_QWEN4_QSA_PAGED_INDEXER", "0") == "1"
+        self._reference_index_dispatch = os.environ.get("POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH", "0") == "1"
+        #: Opt-in reader selection for the measured 4K prefill spans, or ``None`` for the pinned
+        #: reader. A JSON object keyed by row count, e.g. ``{"2048": [2, 1], "64": [2, 1],
+        #: "1984": [2, 1]}``, giving ``(warps, stages)`` per span. Unset keeps the default path,
+        #: and a span the table does not name falls back to the reader's own configuration.
+
+    def _forward_paged_prefill(
+        self, query: torch.Tensor, gate: torch.Tensor, cache: TieredQSACache, index_q: torch.Tensor, past_len: int,
+    ) -> torch.Tensor | None:
+        """Compute gated QSA over a resident 4K prefix; leave decode, verify and longer contexts alone."""
+        rows = query.shape[0]
+        # The AR reference has a 64-token alignment span; the first attention-only
+        # ablation was qualified with the older 128-row threshold.
+        min_rows = 64 if self._paged_indexer else 128
+        if (not self._paged_prefill or self._fine_profile or rows < min_rows or past_len + rows > 4096
+                or query.device.type != "cuda" or query.dtype not in (torch.bfloat16, torch.float16)
+                or self.head_dim != 256 or torch.cuda.get_device_capability(query.device) != (7, 5)):
+            return None
+        prefix = cache.resident_prefill_kv()
+        if prefix is None:
+            return None
+        try:
+            from relic_core.kernels.qsa_sparse_paged_attention import qsa_sparse_paged_attention
+        except ImportError as exc:
+            raise RuntimeError("QSA paged prefill needs the SM75 relic-core Triton op") from exc
+        index_prefix = cache.resident_index_prefix() if self._paged_indexer else None
+        use_native_indexer = (index_prefix is not None and self.indexer.budget == 2048
+                              and index_q.shape[1:] == (4, 128))
+        if use_native_indexer:
+            from relic_core.kernels.qsa_indexer_prefill import qsa_indexer_prefill
+
+            index_kwargs = {"reference_dispatch": True} if self._reference_index_dispatch else {}
+            packed = qsa_indexer_prefill(index_q, index_prefix, past_len, self.indexer.budget,
+                                         max_logits_bytes=32 << 20, **index_kwargs)
+            selected, counts = packed[:, :-1], packed[:, -1]
+        else:
+            selected, counts = cache.select_prefill(index_q, past_len=past_len, budget=self.indexer.budget)
+        # The shadow already contains K/V interleaved by token. Its live prefix is one
+        # logical page; views and absolute indices let the op read it without materializing
+        # per-query K/V, deduplicating the selection, or reading any positions back to host.
+        key, value = prefix.unbind(dim=1)
+        block_table = torch.zeros((1, 1), device=query.device, dtype=torch.int32)
+        kwargs = {"k_scale": 1.0, "v_scale": 1.0} if prefix.dtype is torch.uint8 else {}
+        if cache.gpu_only:
+            # No host copy scans a fully device-resident cache for NaNs. Preserve
+            # selected E4M3 NaNs in the kernel rather than silently decoding ±480.
+            kwargs["preserve_fp8_nan"] = True
+        out = qsa_sparse_paged_attention(
+            query, key.unsqueeze(0), value.unsqueeze(0), selected, block_table, valid_counts=counts,
+            output_gate=gate if use_native_indexer else None, **kwargs,
+        )
+        # Keep the original gate rounding in the attention-only ablation. The full
+        # indexer + paged path uses the reference fused gate and must not gate twice.
+        return out if use_native_indexer else out * torch.sigmoid(gate)
+
+    @staticmethod
+    def _union_is_sparse(staged, selection: torch.Tensor) -> bool:
+        """Whether the whole-tile dense score matrix is worth building for this union.
+
+        The dense form costs ``rows * groups * union`` score elements while the gathered form
+        costs ``rows * groups * sel_width``. They are the same when the union is as wide as the
+        selection, so the dense form only wins while the union stays a small multiple of it --
+        which is the case the tiered cache is built for, where the top-k of a score tile covers
+        far fewer distinct rows than it has slots. A union that has grown to the width of the
+        context would make the dense matrix enormous, so it falls back to the gathered path.
+        """
+        return staged.bank().shape[0] <= 8 * selection.shape[1]
+
+    @staticmethod
+    def _union_is_covered(staged, selection: torch.Tensor) -> bool:
+        """Whether every query row selects every bank row, so gathering V is the identity.
+
+        Inside the indexer's budget the whole context fits the budget and each row selects all of
+        it. The union is then as wide as the selection, `unique` returns the bank itself, and the
+        per-row V gather that `exact` does copies each bank row once per query row -- 4,096 times
+        at a 4,096-row chunk, against reading it once densely. This is not a heuristic about
+        sparsity: it is a test of whether the gather has anything to remove.
+
+        **It was never running until the padding row was accounted for.** The bank holds the
+        distinct blocks *plus* one zero row that negative positions point at, so a covered
+        selection gives ``bank.shape[0] == selection.shape[1] + 1``. Testing ``<=`` against the
+        selection width therefore rejected every covered tile and the form was dead code, which is
+        why its first A/B measured as pure noise.
+
+        ``POCKETLLM_QWEN4_QSA_COVERED`` is the A/B switch, default off until a measurement says
+        otherwise.
+        """
+        if os.environ.get("POCKETLLM_QWEN4_QSA_COVERED", "0") not in {"1", "true", "yes"}:
+            return False
+        # Row 0 of the bank is the zero row the staging reserves for padding, not a block.
+        return staged.bank().shape[0] - 1 <= selection.shape[1]
+
+    def _validate_tiered_input(
+        self,
+        hidden_states: torch.Tensor,
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        cache: TieredQSACache,
+        past_len: int,
+    ) -> None:
+        if hidden_states.ndim != 3 or hidden_states.shape[0] != 1:
+            raise ValueError("tiered QSA expects one request per cache; use forward_tiered for several")
+        if (hidden_states.device != cache.device or hidden_states.dtype != cache.dtype
+                or hidden_states.shape[2] != self.q_proj.shape[1]
+                or cache.num_kv_heads != self.num_kv_heads or cache.head_dim != self.head_dim
+                or cache.index_head_dim != self.indexer.head_dim or cache.ratio != self.indexer.compress_ratio):
+            raise ValueError("tiered QSA cache does not match the attention layer's local geometry or dtype")
+        if type(self.indexer.budget) is not int or self.indexer.budget < cache.ratio or self.indexer.budget % cache.ratio:
+            raise ValueError("tiered QSA index budget must be a positive multiple of four")
+        end = cache.validate_append(past_len, hidden_states.shape[1])
+        if (cos.ndim != 3 or cos.shape != sin.shape or cos.shape[0] != 1 or cos.shape[1] < end
+                or cos.shape[2] != self.config.rotary_dim
+                or any(x.dtype != cache.dtype or x.device != cache.device for x in (cos, sin))):
+            raise ValueError("tiered QSA needs model-precision absolute RoPE tables [1, positions, dim]")
+
+    def _score_tiles(self, cache, index_q, *, past_len: int, rows: int):
+        """Yield `(begin, end, selected)` score tiles for this span.
+
+        A cache that can widen an index page across tiles (`select_span`) does so; one that
+        only scores a single tile (`select`) is driven here in the same tile order, so both
+        produce the same tile sequence and the same selections.
+        """
+        budget = self.indexer.budget
+        span = getattr(cache, "select_span", None)
+        if callable(span):
+            return span(index_q, past_len=past_len, budget=budget)
+        return (
+            (begin, min(begin + cache.score_tile_rows, rows),
+             cache.select(index_q[begin:min(begin + cache.score_tile_rows, rows)],
+                          past_len=past_len + begin, budget=budget))
+            for begin in range(0, rows, cache.score_tile_rows)
+        )
+
+    @torch.no_grad()
+    def _forward_tiered_lane(
+        self,
+        hidden_states: torch.Tensor,
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        cache: TieredQSACache,
+        past_len: int,
+    ) -> torch.Tensor:
+        """Append one request's span; only an explicit prefill opt-in may stage a full prefix."""
+        self.last_profile.clear()
+        rows = hidden_states.shape[1]
+        fine = self._fine_profile
+        if fine:
+            import time
+
+            torch.cuda.synchronize(hidden_states.device)
+            t_begin = time.perf_counter()
+        cur_cos, cur_sin = cos[:, past_len : past_len + rows], sin[:, past_len : past_len + rows]
+        packed = (self._prefill_qkvi is not None and hidden_states.dtype is torch.float16
+                  and rows >= 64 and past_len + rows <= 4096)
+        if packed:
+            qg, k, v, index_qk = F.linear(hidden_states, self._prefill_qkvi).split(self._qkvi_widths, dim=-1)
+        else:
+            index_qk = prefill_linear(hidden_states, self.indexer.qk_proj)
+        index_q, raw_index_keys = index_qk.split(
+            (self.indexer.n_heads * self.indexer.head_dim, self.indexer.head_dim), dim=-1
+        )
+        index_q = self.indexer.q_layernorm(index_q.unflatten(-1, (self.indexer.n_heads, self.indexer.head_dim)))
+        index_q = apply_rotary_pos_emb(index_q, cur_cos, cur_sin, unsqueeze_dim=2)
+
+        if not packed:
+            qg = prefill_linear(hidden_states, self.q_proj)
+            k = prefill_linear(hidden_states, self.k_proj)
+            v = prefill_linear(hidden_states, self.v_proj)
+        rope = self._iteration_text_rope if packed and self._fused_rope_prefill else None
+        if (rope is not None and cos.data_ptr() == rope[0].data_ptr() and sin.data_ptr() == rope[1].data_ptr()
+                and cos.stride()[1:] == rope[0].stride()[1:] and sin.stride()[1:] == rope[1].stride()[1:]):
+            # This interval belongs to the model's shared text table. A caller
+            # supplying different or per-lane positions stays on its own tables.
+            from relic_core.kernels.qwen4_qsa_rope_sm75 import fused_qk_rmsnorm_rope_gate
+
+            q, k, gate = fused_qk_rmsnorm_rope_gate(
+                qg[0], k[0], self.q_norm.weight, self.k_norm.weight, rope[2], None,
+                self.q_norm.eps, self.num_heads, self.num_kv_heads, self.head_dim, self.config.rotary_dim,
+                norm_beta=1.0, contiguous_text_positions=(past_len, rows),
+            )
+            q = q.view(1, rows, self.num_heads, self.head_dim)
+            k = k.view(1, rows, self.num_kv_heads, self.head_dim)
+            gate = gate.view_as(q)  # Raw gate. Sigmoid is applied by the attention epilogue.
+        else:
+            q, gate = qg.view(1, rows, self.num_heads, 2 * self.head_dim).chunk(2, dim=-1)
+            k = k.view(1, rows, self.num_kv_heads, self.head_dim)
+            q, k = apply_rotary_pos_emb(
+                self.q_norm(q), cur_cos, cur_sin, k=self.k_norm(k), unsqueeze_dim=2
+            )
+        v = v.view(1, rows, self.num_kv_heads, self.head_dim)
+        cache.append(
+            k.transpose(1, 2), v.transpose(1, 2), raw_index_keys, past_len=past_len,
+            pool_keys=lambda grouped, starts: self.indexer._rotated_groups(grouped, starts, cos, sin),
+        )
+        if fine:
+            torch.cuda.synchronize(hidden_states.device)
+            self.last_profile["qsa_projection"] = time.perf_counter() - t_begin
+
+        paged_out = self._forward_paged_prefill(q[0], gate[0], cache, index_q[0], past_len)
+        if paged_out is not None:
+            return prefill_linear(paged_out.unsqueeze(0).flatten(2), self.o_proj)
+
+        query = q[0].unflatten(1, (self.num_kv_heads, self.num_kv_groups))
+        attn_out = torch.empty_like(q)
+        sample_sparse = cache.can_stage_prefill_prefix(rows, budget=self.indexer.budget)
+        sample_rows = sample_unique = sample_tiles = 0
+        prefix = None
+        # Opt-in phase attribution. Selection is a generator, so its score time is accumulated
+        # across yields rather than read off one scope; the rest are ordinary host timers around
+        # a device synchronize. Nothing here changes which rows are selected or gathered.
+        fine = self._fine_profile
+        if fine:
+            import time
+
+            def _mark() -> float:
+                torch.cuda.synchronize(hidden_states.device)
+                return time.perf_counter()
+
+            t_select = t_stage = t_attn = 0.0
+            t0 = _mark()
+        selections = self._score_tiles(cache, index_q[0], past_len=past_len, rows=rows)
+        for score_begin, score_end, selection in selections:
+            if fine:
+                t1 = _mark()
+                t_select += t1 - t0
+            if prefix is None:
+                staged = cache.stage_union(selection, budget=self.indexer.budget)
+                if sample_sparse:
+                    sample_rows += score_end - score_begin
+                    sample_unique += staged.unique_rows()
+                    sample_tiles += 1
+            else:
+                staged = cache.bind_prefill_selection(prefix, selection)
+            if fine:
+                t2 = _mark()
+                t_stage += t2 - t1
+            if self._union_dense and not staged.is_prefix() and self._union_is_sparse(staged, selection):
+                # Whole-tile union form: one dense score GEMM with M = rows * groups against the
+                # staged union bank, instead of one M = 1 GEMM per query row. The score is
+                # bit-identical to the per-row einsum because every dot still accumulates over
+                # head_dim in the same order. `union` then aggregates the selected slots back
+                # onto union columns for the value GEMM, which reorders that one sum; `exact`
+                # keeps the eager order and the per-row gather. A prefill prefix is not a sparse
+                # union and would make the dense score matrix as large as the context, so it
+                # stays on the gathered path.
+                bank = staged.bank()
+                ids, valid = staged.indexed()
+                if self._union_dense == "exact" and self._union_is_covered(staged, selection):
+                    # Inside the budget the selection covers the bank, so the gather is the
+                    # identity and the dense value pass returns the same thing for a fraction of
+                    # the traffic. Checked per tile because one tile can be covered while a later
+                    # one, past the budget, is not.
+                    out = covered_sparse_gqa(
+                        query[score_begin:score_end], bank[:, 0], bank[:, 1], ids, valid, self.scaling
+                    )
+                elif self._union_dense == "exact":
+                    out = union_exact_sparse_gqa(
+                        query[score_begin:score_end], bank[:, 0], bank[:, 1], ids, valid, self.scaling
+                    )
+                else:
+                    out = union_dense_sparse_gqa(
+                        query[score_begin:score_end], bank[:, 0], bank[:, 1], ids, valid, self.scaling
+                    )
+                attn_out[0, score_begin:score_end].copy_(out.flatten(1, 2))
+                del out, bank
+            elif self._union_dense:
+                # Not a small sparse union -- either a staged prefill prefix, whose ids are
+                # absolute positions across the whole context, or a union that has grown too
+                # wide for a dense score matrix. The per-row gather stays, but the eager
+                # `query_tile_rows` loop is replaced by chunks of 256 rows, so a 1,024-row span
+                # is four gathers and four batched GEMMs instead of 256 tiles of small kernels.
+                # Bit-identical to the eager block.
+                bank = staged.bank()
+                ids, valid = staged.indexed()
+                out = chunked_gathered_sparse_gqa(
+                    query[score_begin:score_end], bank[:, 0], bank[:, 1], ids, valid, self.scaling
+                )
+                attn_out[0, score_begin:score_end].copy_(out.flatten(1, 2))
+                del out, bank
+            else:
+                for begin in range(score_begin, score_end, cache.query_tile_rows):
+                    end = min(begin + cache.query_tile_rows, score_end)
+                    offset_start, offset_end = begin - score_begin, end - score_begin
+                    selected = selection[offset_start:offset_end]
+                    key, value = staged.rows(offset_start, offset_end)
+                    # The host stores BF16 even for FP16 inputs. Restoring the model dtype keeps the
+                    # established sparse GQA score/probability/value rounding after that storage.
+                    scores = torch.einsum("rkgd,rskd->rkgs", query[begin:end], key.to(q.dtype)) * self.scaling
+                    scores.masked_fill_((selected < 0)[:, None, None, :], torch.finfo(scores.dtype).min)
+                    probabilities = F.softmax(scores, dim=-1, dtype=torch.float32).to(q.dtype)
+                    out = torch.einsum("rkgs,rskd->rkgd", probabilities, value.to(q.dtype))
+                    attn_out[0, begin:end].copy_(out.flatten(1, 2))
+            # Do not keep the previous union and gathered rows alive while staging the next
+            # tile. A temporary prefill prefix, if chosen, remains bound to this call only.
+            del staged
+            if fine:
+                t3 = _mark()
+                t_attn += t3 - t2
+                t0 = t3
+            if sample_sparse and sample_tiles == 2:
+                # Sample actual union sizes rather than assuming all top-k rows are distinct.
+                # Keep the optimization local to this lane/layer and do not retry this call.
+                sample_sparse = False
+                if (rows - score_end) * sample_unique > cache.length * sample_rows:
+                    prefix = cache.stage_prefill_prefix()
+        if fine:
+            self.last_profile["qsa_select"] = t_select
+            self.last_profile["qsa_stage"] = t_stage
+            self.last_profile["qsa_attn"] = t_attn
+        return prefill_linear((attn_out * torch.sigmoid(gate)).flatten(2), self.o_proj)
+
+    def forward_tiered(
+        self,
+        hidden_states: torch.Tensor,
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        caches: Sequence[TieredQSACache],
+        *,
+        past_lens: Sequence[int],
+    ) -> torch.Tensor:
+        """Functional attention for up to four equal-span lanes at distinct offsets.
+
+        Absolute RoPE can be shared (`[1, positions, dim]`) or have one row per
+        lane. Each cache is used only once. Attention is evaluated in bounded
+        lane-local tiles; this is not a fused multi-request CUDA kernel.
+        """
+        if hidden_states.ndim != 3 or not 1 <= hidden_states.shape[0] <= 4:
+            raise ValueError("tiered QSA expects one to four lanes [batch, rows, hidden]")
+        lanes = hidden_states.shape[0]
+        if len(caches) != lanes or len(past_lens) != lanes or len({id(cache) for cache in caches}) != lanes:
+            raise ValueError("tiered QSA needs one distinct cache and append position per lane")
+        if cos.ndim != 3 or cos.shape != sin.shape or cos.shape[0] not in (1, lanes):
+            raise ValueError("tiered QSA needs a shared or per-lane absolute RoPE table")
+        arguments = []
+        for lane, (cache, past_len) in enumerate(zip(caches, past_lens)):
+            table_row = 0 if cos.shape[0] == 1 else lane
+            arguments.append((
+                hidden_states[lane : lane + 1], cos[table_row : table_row + 1],
+                sin[table_row : table_row + 1], cache, past_len,
+            ))
+        # Reject malformed lane metadata before appending to any of the caches.
+        for args in arguments:
+            self._validate_tiered_input(*args)
+        return torch.cat([self._forward_tiered_lane(*args) for args in arguments], dim=0)
 
     def __call__(
         self,
         hidden_states: torch.Tensor,
         cos: torch.Tensor,
         sin: torch.Tensor,
-        cache: QSAAttentionCache | None,
+        cache: QSAAttentionCache | TieredQSACache | None,
         *,
         past_len: int | torch.Tensor,
     ) -> torch.Tensor:
+        if isinstance(cache, TieredQSACache):
+            self._validate_tiered_input(hidden_states, cos, sin, cache, past_len)
+            return self._forward_tiered_lane(hidden_states, cos, sin, cache, past_len)
         batch_size, seq_len, _ = hidden_states.shape
         profile = os.environ.get("POCKETLLM_QWEN4_ATTN_PHASE_PROFILE", "0").lower() in {
             "1",

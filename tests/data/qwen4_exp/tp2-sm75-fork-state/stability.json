@@ -1,0 +1,287 @@
+{
+  "base": {
+    "runs": [
+      {
+        "native": [
+          220,
+          16,
+          15,
+          15,
+          15
+        ],
+        "fork_id": 15,
+        "margin_base_minus_candidate": -0.375,
+        "top_ids": [
+          15,
+          4,
+          3845
+        ],
+        "top_scores": [
+          13.375,
+          13.0,
+          11.5625
+        ],
+        "rank1_agrees": true
+      },
+      {
+        "native": [
+          220,
+          16,
+          15,
+          15,
+          4
+        ],
+        "fork_id": 4,
+        "margin_base_minus_candidate": 0.125,
+        "top_ids": [
+          4,
+          15,
+          1705
+        ],
+        "top_scores": [
+          12.375,
+          12.25,
+          10.375
+        ],
+        "rank1_agrees": true
+      },
+      {
+        "native": [
+          220,
+          16,
+          15,
+          15,
+          15
+        ],
+        "fork_id": 15,
+        "margin_base_minus_candidate": -0.375,
+        "top_ids": [
+          15,
+          4,
+          3845
+        ],
+        "top_scores": [
+          13.375,
+          13.0,
+          11.5625
+        ],
+        "rank1_agrees": true
+      },
+      {
+        "native": [
+          220,
+          16,
+          15,
+          15,
+          15
+        ],
+        "fork_id": 15,
+        "margin_base_minus_candidate": -0.375,
+        "top_ids": [
+          15,
+          4,
+          3845
+        ],
+        "top_scores": [
+          13.375,
+          13.0,
+          11.5625
+        ],
+        "rank1_agrees": true
+      },
+      {
+        "native": [
+          220,
+          16,
+          15,
+          15,
+          15
+        ],
+        "fork_id": 15,
+        "margin_base_minus_candidate": -0.375,
+        "top_ids": [
+          15,
+          4,
+          3845
+        ],
+        "top_scores": [
+          13.375,
+          13.0,
+          11.5625
+        ],
+        "rank1_agrees": true
+      },
+      {
+        "native": [
+          220,
+          16,
+          15,
+          15,
+          15
+        ],
+        "fork_id": 15,
+        "margin_base_minus_candidate": -0.375,
+        "top_ids": [
+          15,
+          4,
+          3845
+        ],
+        "top_scores": [
+          13.375,
+          13.0,
+          11.5625
+        ],
+        "rank1_agrees": true
+      }
+    ],
+    "fork_id_counts": {
+      "4": 1,
+      "15": 5
+    },
+    "margin_min": -0.375,
+    "margin_median": -0.375,
+    "margin_max": 0.125
+  },
+  "order-check-a": {
+    "runs": [
+      {
+        "native": [
+          220,
+          16,
+          15,
+          15,
+          15
+        ],
+        "fork_id": 15,
+        "margin_base_minus_candidate": -0.3515625,
+        "top_ids": [
+          15,
+          4,
+          11146
+        ],
+        "top_scores": [
+          12.65625,
+          12.3046875,
+          10.671875
+        ],
+        "rank1_agrees": true
+      },
+      {
+        "native": [
+          220,
+          16,
+          15,
+          15,
+          15
+        ],
+        "fork_id": 15,
+        "margin_base_minus_candidate": -0.09375,
+        "top_ids": [
+          15,
+          4,
+          8152
+        ],
+        "top_scores": [
+          12.9375,
+          12.84375,
+          11.953125
+        ],
+        "rank1_agrees": true
+      },
+      {
+        "native": [
+          220,
+          16,
+          15,
+          15,
+          15
+        ],
+        "fork_id": 15,
+        "margin_base_minus_candidate": -1.28125,
+        "top_ids": [
+          15,
+          4,
+          220
+        ],
+        "top_scores": [
+          13.2421875,
+          11.9609375,
+          9.8515625
+        ],
+        "rank1_agrees": true
+      },
+      {
+        "native": [
+          220,
+          16,
+          15,
+          15,
+          15
+        ],
+        "fork_id": 15,
+        "margin_base_minus_candidate": -1.3125,
+        "top_ids": [
+          15,
+          4,
+          220
+        ],
+        "top_scores": [
+          13.09375,
+          11.78125,
+          10.171875
+        ],
+        "rank1_agrees": true
+      },
+      {
+        "native": [
+          220,
+          16,
+          15,
+          15,
+          15
+        ],
+        "fork_id": 15,
+        "margin_base_minus_candidate": -2.109375,
+        "top_ids": [
+          15,
+          4,
+          17900
+        ],
+        "top_scores": [
+          14.875,
+          12.765625,
+          12.0625
+        ],
+        "rank1_agrees": true
+      },
+      {
+        "native": [
+          220,
+          16,
+          15,
+          15,
+          15
+        ],
+        "fork_id": 15,
+        "margin_base_minus_candidate": -0.4921875,
+        "top_ids": [
+          15,
+          4,
+          39603
+        ],
+        "top_scores": [
+          12.75,
+          12.2578125,
+          11.0859375
+        ],
+        "rank1_agrees": true
+      }
+    ],
+    "fork_id_counts": {
+      "15": 6
+    },
+    "margin_min": -2.109375,
+    "margin_median": -0.88671875,
+    "margin_max": -0.09375
+  }
+}

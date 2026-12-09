@@ -183,10 +183,12 @@ def main() -> None:
         print(f"POCKETLLM_RANK_READY rank={rank}", flush=True)
 
     backend = _construct(spec, _args_from_environment(name, spec))
-    if spec.ready_at_construction:
-        # The native engine loaded in the constructor, so there is no later moment to announce
-        # from and `run_worker` is entered ready.
-        announce()
-        backend.run_worker()
-        return
-    backend.run_worker(on_ready=announce)
+    try:
+        if spec.ready_at_construction:
+            # There is no later moment to announce from: `run_worker` is entered ready.
+            announce()
+            backend.run_worker()
+        else:
+            backend.run_worker(on_ready=announce)
+    finally:
+        backend.close()

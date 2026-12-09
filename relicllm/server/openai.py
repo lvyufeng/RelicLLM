@@ -136,6 +136,10 @@ def _event_json(
         }
         if event.usage is not None:
             item["usage"] = event.usage.as_dict()
+        if event.token_id is not None:
+            item["token_id"] = event.token_id
+        if "timings" in event.metadata:
+            item["timings"] = event.metadata["timings"]
         return item
     delta: dict[str, Any] = {}
     if event.text:
@@ -211,6 +215,9 @@ class RelicLLMHTTPServer(ThreadingHTTPServer):
         self.backend = backend
         self.model = model
         self.metrics = metrics or Metrics()
+        # Publish the idle baseline before the first POST so an exclusive run can take deltas.
+        self.metrics.inc("requests_total", 0)
+        self.metrics.add("requests_active", 0)
         self.started_at = time.time()
 
 

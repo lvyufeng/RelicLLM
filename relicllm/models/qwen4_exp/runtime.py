@@ -469,18 +469,53 @@ def next_token_from_logits(
     if ctx.pp_size <= 1:
         local = _last_token_logits(last_logits, batch_size=batch_size)
         if _argmax_exchange_enabled() and ctx.tp_world_size > 1:
-            return argmax_sharded(local, ctx)
-        return gather_logits(local, ctx).argmax(-1, keepdim=True)
+            token = argmax_sharded(local, ctx)
+        else:
+            token = gather_logits(local, ctx).argmax(-1, keepdim=True)
+        _record_greedy_margin(last_logits, ctx, batch_size=batch_size)
+        return token
 
     import torch.distributed as dist
 
     if ctx.pp_rank == ctx.pp_size - 1:
         local = _last_token_logits(last_logits, batch_size=batch_size)
         token = local.argmax(-1, keepdim=True)
+        _record_greedy_margin(last_logits, ctx, batch_size=batch_size)
     else:
         token = torch.zeros((batch_size, 1), dtype=torch.long, device=ctx.device)
     dist.broadcast(token, src=ctx.pp_size - 1)
     return token
+
+
+#: Opt-in greedy-margin samples, appended by :func:`_record_greedy_margin`. Empty unless asked.
+GREEDY_MARGINS: list[dict[str, float]] = []
+
+
+def _record_greedy_margin(local_logits: torch.Tensor | None, ctx: TPContext, *, batch_size: int) -> None:
+    """Record the top-2 logit gap for each greedy pick when asked to.
+
+    A fused attention kernel changes the reduction order, so logits move slightly. Whether
+    that can flip a greedy token depends on the gap between the best and second-best
+    candidate, which is a property of the real prompt. This measures it instead of assuming
+    a tolerance. Off unless ``POCKETLLM_QWEN4_GREEDY_MARGIN`` names an output path.
+
+    This reads only this rank's local logits slice and joins no collective. A rank that
+    entered an extra ``gather_logits`` here would desynchronize the group's collective
+    order and hang the run. The recorded gap is only the *local shard's* top-2 margin:
+    neither a bound on the global gap nor evidence of how close the global greedy choice was.
+    """
+    path = os.environ.get("POCKETLLM_QWEN4_GREEDY_MARGIN")
+    if not path or local_logits is None or ctx.rank != 0:
+        return
+    with torch.no_grad():
+        local = _last_token_logits(local_logits, batch_size=batch_size).float()
+        top = torch.topk(local, 2, dim=-1).values
+        gaps = (top[..., 0] - top[..., 1]).flatten().tolist()
+    for gap in gaps:
+        GREEDY_MARGINS.append({"margin": gap})
+    with open(path, "a", encoding="utf-8") as stream:
+        for gap in gaps:
+            stream.write(json.dumps({"margin": gap}) + "\n")
 
 
 def _argmax_exchange_enabled() -> bool:
@@ -797,6 +832,12 @@ def load_model(
     config = Qwen4ExpConfig.from_pretrained(model_dir)
     ctx.num_layers = config.text_config.num_hidden_layers
     checkpoint = Qwen4ExpCheckpoint(model_dir, store=MmapSafetensors(model_dir))
+    if config.is_qwen4_moe:
+        if mtp:
+            raise ValueError("the Qwen4 release's MTP head is not supported")
+        if expert_fused_fp8:
+            raise ValueError("Qwen4 release FP8 grids use FP32 scales; the legacy fused FP8 bank requires BF16")
+        checkpoint.validate_ple_hash(config.text_config)
     # The resident mode *is* a placement, so it implies the host preload machinery
     # and replaces its destination rather than running beside it: there is no
     # separate "resident shard" and "host shard", only the one shard this rank
@@ -3444,9 +3485,21 @@ def run_tp4(
     if moe_phase_profile and hasattr(moe_backend, "phase_stats"):
         moe_backend.phase_stats = {}
 
-    tokenizer = _load_tokenizer(model_dir)
-    text = prompt if raw_prompt else _apply_chat_template(model_dir, prompt)
-    input_ids = torch.tensor([tokenizer.encode(text).ids], dtype=torch.long)
+    if getattr(config, "is_qwen4_moe", False):
+        from transformers import AutoTokenizer
+
+        from relicllm.protocol.prompt import encode_qwen4_chat_prompt
+
+        tokenizer = AutoTokenizer.from_pretrained(
+            model_dir, trust_remote_code=True, local_files_only=True, use_fast=False,
+        )
+        ids = (tokenizer.encode(prompt, add_special_tokens=False) if raw_prompt else
+               encode_qwen4_chat_prompt(tokenizer, [{"role": "user", "content": prompt}]))
+    else:
+        tokenizer = _load_tokenizer(model_dir)
+        text = prompt if raw_prompt else _apply_chat_template(model_dir, prompt)
+        ids = tokenizer.encode(text).ids
+    input_ids = torch.tensor([ids], dtype=torch.long)
     if batch > 1:
         # Replicate the prompt rather than pad: every row then has the same prompt length, which
         # keeps the step shapes rectangular and makes the measurement about concurrency rather
@@ -3456,7 +3509,8 @@ def run_tp4(
     # Optional clock-ramp work belongs outside measured prefill/decode, and does not
     # touch the model or request cache. Both standard and MTP paths use the same helper.
     warmup_elapsed_s = _warmup_device(ctx, model.dtype, warmup_s)
-    eos = tuple(config.text_config.eos_token_id)
+    eos = getattr(config, "generation_eos_token_ids", None) or config.text_config.eos_token_id
+    eos = (eos,) if isinstance(eos, int) else tuple(eos)
     if mtp_lookahead:
         produced, stats = generate_mtp_draft_lookahead(
             model, ctx, input_ids, max_new_tokens=max_new_tokens, chunk_size=chunk_size,

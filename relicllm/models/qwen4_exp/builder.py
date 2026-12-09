@@ -221,6 +221,23 @@ def _shard_layer_dense(
         end = start + per_rank * group_size
         return full[:, start:end].to(device, dtype=dtype)
 
+    # The dense projections run as FP16 tensor-core GEMMs on SM75, which has no BF16 path. Doing
+    # that conversion per call is what `prefill_linear` used to do, and it measured 0.4493 ms for
+    # the four GDN input projections against 0.1187 ms with the weights already FP16 -- 15.53
+    # ms/token over 30 layers, on identical arithmetic. Converting here makes the FP16 tensor the
+    # only copy rather than a second one beside the BF16 original, which matters because those
+    # copies are 1.1 GiB and this card runs at 21.4 of 21.5 GiB.
+    #
+    # Only the projections `prefill_linear` handles are converted. The weights the hyper-connection
+    # mixers read through `_weight_fp16` keep their own opt-in cache, and the recurrent state's
+    # float32 widening is separate again.
+    projection_dtype = dtype
+    if dtype is torch.bfloat16 and os.environ.get("POCKETLLM_QWEN4_DENSE_FP16_LOAD", "0") == "1":
+        projection_dtype = torch.float16
+
+    def projection(tensor: torch.Tensor) -> torch.Tensor:
+        return tensor if projection_dtype is dtype else tensor.to(projection_dtype)
+
     weights: dict[str, torch.Tensor] = {}
     for hc in ("attn_hyper_connection", "mlp_hyper_connection"):
         for suffix in _HC_SUFFIXES:
@@ -229,25 +246,25 @@ def _shard_layer_dense(
     if is_linear:
         # qkv is packed [k_dim, k_dim, v_dim]; shard each section by heads.
         qkv = store_view(f"{base}.linear_attn.in_proj_qkv.weight")
-        weights["linear_attn.in_proj_qkv"] = torch.cat(
+        weights["linear_attn.in_proj_qkv"] = projection(torch.cat(
             [
                 qkv[rank * k_per : (rank + 1) * k_per],
                 qkv[key_dim + rank * k_per : key_dim + (rank + 1) * k_per],
                 qkv[2 * key_dim + rank * v_per : 2 * key_dim + (rank + 1) * v_per],
             ],
             dim=0,
-        ).to(device, dtype=dtype)
-        weights["linear_attn.in_proj_z"] = shard_rows(
+        ).to(device, dtype=dtype))
+        weights["linear_attn.in_proj_z"] = projection(shard_rows(
             f"{base}.linear_attn.in_proj_z.weight",
             config.linear_num_value_heads,
             config.linear_value_head_dim,
-        )
-        weights["linear_attn.in_proj_b"] = shard_rows(
+        ))
+        weights["linear_attn.in_proj_b"] = projection(shard_rows(
             f"{base}.linear_attn.in_proj_b.weight", config.linear_num_value_heads, 1
-        )
-        weights["linear_attn.in_proj_a"] = shard_rows(
+        ))
+        weights["linear_attn.in_proj_a"] = projection(shard_rows(
             f"{base}.linear_attn.in_proj_a.weight", config.linear_num_value_heads, 1
-        )
+        ))
         # conv1d is depthwise over the packed conv_dim, so it shards the same way as in_proj_qkv.
         conv = store_view(f"{base}.linear_attn.conv1d.weight")
         weights["linear_attn.conv1d"] = torch.cat(
@@ -267,33 +284,35 @@ def _shard_layer_dense(
         ].to(device, dtype=dtype)
         # norm is per-head-dim (shared across heads), so it stays whole.
         weights["linear_attn.norm"] = dense(f"{base}.linear_attn.norm.weight")
-        weights["linear_attn.out_proj"] = shard_cols(
+        weights["linear_attn.out_proj"] = projection(shard_cols(
             f"{base}.linear_attn.out_proj.weight",
             config.linear_num_value_heads,
             config.linear_value_head_dim,
-        )
+        ))
     else:
         # q_proj packs [value, gate] per head, so its head stride is 2*head_dim.
-        weights["self_attn.q_proj"] = shard_rows(
+        weights["self_attn.q_proj"] = projection(shard_rows(
             f"{base}.self_attn.q_proj.weight", config.num_attention_heads, config.head_dim * 2
-        )
+        ))
         # Slice the kv heads this rank's q heads actually attend to.
         kv_lo = kv["kv_start"] * config.head_dim
         kv_hi = kv["kv_end"] * config.head_dim
-        weights["self_attn.k_proj"] = store_view(f"{base}.self_attn.k_proj.weight")[kv_lo:kv_hi].to(
-            device, dtype=dtype
+        weights["self_attn.k_proj"] = projection(
+            store_view(f"{base}.self_attn.k_proj.weight")[kv_lo:kv_hi].to(device, dtype=dtype)
         )
-        weights["self_attn.v_proj"] = store_view(f"{base}.self_attn.v_proj.weight")[kv_lo:kv_hi].to(
-            device, dtype=dtype
+        weights["self_attn.v_proj"] = projection(
+            store_view(f"{base}.self_attn.v_proj.weight")[kv_lo:kv_hi].to(device, dtype=dtype)
         )
-        weights["self_attn.o_proj"] = shard_cols(
+        weights["self_attn.o_proj"] = projection(shard_cols(
             f"{base}.self_attn.o_proj.weight", config.num_attention_heads, config.head_dim
-        )
+        ))
         weights["self_attn.q_norm"] = dense(f"{base}.self_attn.q_norm.weight")
         weights["self_attn.k_norm"] = dense(f"{base}.self_attn.k_norm.weight")
         # The indexer's scores are a sum over its heads, so sharding heads would need its own
         # reduce. Keep it replicated: 640x2560 per layer.
-        weights["self_attn.index_qk_proj"] = dense(f"{base}.self_attn.indexer.index_qk_proj.weight")
+        weights["self_attn.index_qk_proj"] = projection(
+            dense(f"{base}.self_attn.indexer.index_qk_proj.weight")
+        )
         weights["self_attn.q_layernorm"] = dense(f"{base}.self_attn.indexer.q_layernorm.weight")
         weights["self_attn.k_layernorm"] = dense(f"{base}.self_attn.indexer.k_layernorm.weight")
 
@@ -306,9 +325,9 @@ def _shard_layer_dense(
     up = store_view(f"{base}.mlp.shared_expert.up_proj.weight")
     dn = store_view(f"{base}.mlp.shared_expert.down_proj.weight")
     lo, hi = rank * inter_per_rank, (rank + 1) * inter_per_rank
-    weights["mlp.shared_expert.gate_proj"] = gp[lo:hi].to(device, dtype=dtype)
-    weights["mlp.shared_expert.up_proj"] = up[lo:hi].to(device, dtype=dtype)
-    weights["mlp.shared_expert.down_proj"] = dn[:, lo:hi].to(device, dtype=dtype)
+    weights["mlp.shared_expert.gate_proj"] = projection(gp[lo:hi].to(device, dtype=dtype))
+    weights["mlp.shared_expert.up_proj"] = projection(up[lo:hi].to(device, dtype=dtype))
+    weights["mlp.shared_expert.down_proj"] = projection(dn[:, lo:hi].to(device, dtype=dtype))
     return weights
 
 
@@ -589,16 +608,15 @@ def build_heterogeneous(
     mtp: bool = False,
     mtp_pin_bytes: int = 0,
 ) -> Qwen4ExpModel:
-    """TP-sharded dense weights on GPU, routed experts + PLE table in host RAM.
+    """Build one TP shard with device dense projections and a host PLE table.
 
-    Sharding plan (heads divide evenly by 4 for this config):
-      * QSA: 24 q-heads / 2 kv-heads / 4 indexer heads -> per rank 6 / 2 / 1.
-        kv heads (2) do not divide by 4, so KV is replicated and only q/o are
-        split; that costs a little duplicate KV cache but keeps the reduce simple.
-      * GatedDeltaNet: 48 v-heads / 16 k-heads -> 12 / 4 per rank.
-      * Shared expert and hyper-connections: replicated (they are tiny).
-      * Routed experts: round-robin by expert id across ranks.
-      * lm_head: column-sharded, gathered by the caller.
+    Query and GDN heads are split by rank. Each rank receives the K/V heads
+    its queries attend to, while the QSA indexer and HC weights are replicated.
+    The shared expert shards its intermediate width. Routed experts normally
+    split by expert ID; the opt-in Marlin bank instead keeps all global IDs
+    and splits their intermediate channels. The caller gathers vocabulary
+    logits. The opt-in TP2 UVA prefill additionally pins the rank-owned half
+    of the PLE table on the host; it is not a device copy of the table.
 
     ``pp_size > 1`` splits the *layers* across ranks instead: this rank builds only
     ``[layer_start, layer_end)`` and every sharding rule above collapses to one rank
@@ -607,6 +625,14 @@ def build_heterogeneous(
     are the only ones that pay for them.
     """
     device = torch.device(device)
+    ple_uva = os.environ.get("POCKETLLM_QWEN4_PLE_UVA_PREFILL") == "1"
+    ple_compute = os.environ.get("POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL") == "1"
+    if (ple_uva or ple_compute) and (
+        pp_size != 1 or world_size != 2 or mtp or not expert_nvfp4 or dtype != torch.float16
+        or device.type != "cuda" or not config.ple_layer_ids or not callable(all_reduce)
+        or torch.version.hip is not None or torch.cuda.get_device_capability(device) != (7, 5)
+    ):
+        raise ValueError("PLE prefill replicas require the FP16 SM75 TP2 NVFP4 trunk with PLE and no MTP or pipeline")
     store = checkpoint.store
 
     def dense(name: str) -> torch.Tensor:
@@ -625,7 +651,36 @@ def build_heterogeneous(
     # is one decision, made where the bytes are, and a host shard can only ever
     # produce the host backend.
     expert_shard = getattr(checkpoint, "expert_shard", None)
-    if expert_deep_cache is not None:
+    nvfp4_bank = None
+    if expert_nvfp4:
+        if (
+            expert_shard is not None or expert_fused_fp8 or expert_resident_layers
+            or expert_deep_cache is not None or expert_cache_capacity
+        ):
+            raise ValueError(
+                "--expert-nvfp4 is a complete resident bank; do not combine it with another expert placement"
+            )
+        if checkpoint.is_fp8:
+            raise ValueError("--expert-nvfp4 needs serialized ModelOpt experts, not a block-FP8 checkpoint")
+        if device.type != "cuda":
+            raise ValueError("--expert-nvfp4 requires a CUDA device")
+        if mtp:
+            raise ValueError("--expert-nvfp4 does not support MTP; the draft head needs a separate expert bank")
+        bank_args = dict(hidden=config.hidden_size, inter=config.moe_intermediate_size,
+                         experts=config.num_experts, rank=rank, world_size=world_size, device=device)
+        if os.environ.get("POCKETLLM_QWEN4_NVFP4_MARLIN", "0") == "1":
+            from relicllm.models.qwen4_exp.marlin_moe import MarlinNvFp4ExpertBank
+
+            if config.num_experts_per_tok > 8:
+                raise ValueError("the SM75 Marlin bank supports at most eight routes per token")
+            nvfp4_bank = MarlinNvFp4ExpertBank(**bank_args)
+        else:
+            from relicllm.models.qwen4_exp.nvfp4_moe import NvFp4ExpertBank
+            from relicllm.runtime.ops import load_ops
+
+            nvfp4_bank = NvFp4ExpertBank(load_ops("cuda"), **bank_args)
+        inner_moe = nvfp4_bank
+    elif expert_deep_cache is not None:
         # The deep cache holds the layers the runtime could decode on the card; the rest of this
         # rank's share is read per slot from the checkpoint's own bytes by the host stove, so a
         # layer that did not fit is slow and correct rather than absent.
@@ -671,9 +726,9 @@ def build_heterogeneous(
             cache_capacity=expert_cache_capacity,
         )
 
-    moe = ShardedMoE(inner_moe, rank, world_size) if world_size > 1 else inner_moe
-    # How many leading layers have their experts on the device and therefore no H2D in a step.
-    # A capture has to stop there; the caller reads this rather than re-deriving the boundary.
+    # The ModelOpt bank encodes global route IDs itself and always uses the rows ABI. Other
+    # backends still use the sharding wrapper and its optional rowwise MTP mode.
+    moe = ShardedMoE(inner_moe, rank, world_size) if world_size > 1 and nvfp4_bank is None else inner_moe
 
     # Under pipeline parallelism this rank builds only its own stage's layers and leaves a `None`
     # placeholder for every other. The list stays full length on purpose: `layer_idx` is the
@@ -717,6 +772,11 @@ def build_heterogeneous(
                 device,
                 ngram_table=table,
             )
+            if ple_uva:
+                from relicllm.models.qwen4_exp.ple_prefetch import PinnedPLEPrefill
+
+                ple._prefill_lookup = PinnedPLEPrefill(table, ple.hasher, rank=rank, world_size=world_size,
+                                                       device=device, all_reduce=all_reduce)
 
         layers.append(
             Qwen4ExpDecoderLayer(
@@ -755,37 +815,19 @@ def build_heterogeneous(
             )
         final_mixer = _final_mixer(dense, config, prefix=prefix)
 
-    if expert_nvfp4:
-        # The whole expert set goes on the card, so nothing stages during a decode and the step
-        # stops being a PCIe relay. Done after the dense half is loaded for the same reason the
-        # pinning block below is: the budget is what is left, not what was free at the start.
-        from relicllm.models.qwen4_exp.nvfp4_moe import build_bank  # noqa: PLC0415
-        from relicllm.runtime.ops import load_ops  # noqa: PLC0415
-
-        ops = load_ops()
-        if ops is None or not hasattr(ops, "nvfp4_moe_token_forward"):
-            raise RuntimeError(
-                "--expert-nvfp4 needs relic-core's ModelOpt NVFP4 MoE kernel, and this build has "
-                "no nvfp4_moe_token_forward"
-            )
-        bank = build_bank(
-            ops,
-            checkpoint.root,
-            rank=rank,
-            world_size=world_size,
-            layers=config.num_hidden_layers,
-            hidden=config.hidden_size,
-            inter=config.moe_intermediate_size,
-            experts=config.num_experts,
-            device=device,
-            verbose=(rank == 0),
+    if nvfp4_bank is not None:
+        # Budget after the dense shard (including the embedding), with no second expert bank.
+        nvfp4_bank.load(
+            store, prefix=prefix, layer_indices=range(layer_start, layer_end),
+            reserve_bytes=expert_reserve_bytes,
         )
-        inner_moe.use_nvfp4(bank)
-        if device.type == "cuda" and torch.distributed.is_initialized() and rank == 0:
-            free, _total = torch.cuda.mem_get_info(device)
+        moe.resident_layer_prefix = len(nvfp4_bank)
+        if rank == 0:
+            free, _ = torch.cuda.mem_get_info(device)
             print(
-                f"[qwen4exp] nvfp4 experts: {len(bank)}/{config.num_hidden_layers} layers "
-                f"resident, {free / (1 << 30):.1f} GiB still free",
+                f"[qwen4exp] W4A16 experts: {len(nvfp4_bank)}/{layer_end - layer_start} local layers "
+                f"resident ({nvfp4_bank.resident_bytes / (1 << 30):.2f} GiB), "
+                f"{free / (1 << 30):.2f} GiB still free",
                 flush=True,
             )
 

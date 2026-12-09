@@ -1,0 +1,233 @@
+{
+  "schema": "qwen4-target3500-dense-dispatch-v1",
+  "run_id": "ours-2048.ZX4Zkekh",
+  "trace": "ours-target3500-dense-ar",
+  "method": "Match selected kernel short names to their originating CUDA launch by process plus correlation ID, then to the enclosing worker step on the same host thread. Counts and sums are per card. Does not include GEMMs or all QSA kernels.",
+  "sqlite_query": "WITH launches AS (\n SELECT k.deviceId AS device_id, a.globalTid AS tid, a.start AS api_start, a.end AS api_end,\n        s.value AS symbol, k.end-k.start AS duration_ns\n FROM CUPTI_ACTIVITY_KIND_KERNEL k JOIN StringIds s ON k.shortName=s.id\n JOIN CUPTI_ACTIVITY_KIND_RUNTIME a ON (k.globalPid>>24)=(a.globalTid>>24) AND k.correlationId=a.correlationId\n WHERE s.value IN ('_qsa_predecode_kv_sm75', '_gather_softmax_scatter', '_finish', '_qsa_sparse_paged_gqa_splitk_kernel', '_qsa_merge_splitk_kernel', '_qsa_mqa_paged_prefill_kernel', 'persistent_topk_kernel')\n), step AS (\n SELECT n.globalTid AS tid, n.start AS start, n.end AS end, coalesce(n.text,s.value) AS label\n FROM NVTX_EVENTS n LEFT JOIN StringIds s ON n.textId=s.id\n WHERE n.eventType IN (59,60) AND n.end>n.start AND coalesce(n.text,s.value) LIKE 'q4:step:%'\n   AND (n.endGlobalTid IS NULL OR n.endGlobalTid=0 OR n.endGlobalTid=n.globalTid)\n)\nSELECT l.device_id, step.label, step.start AS step_start_ns, l.symbol,\n       count(*) AS count, sum(l.duration_ns) AS sum_ns\nFROM launches l JOIN step ON l.tid=step.tid AND l.api_start>=step.start AND l.api_end<=step.end\nGROUP BY 1,2,3,4 ORDER BY 1,3,4;",
+  "by_step": [
+    {
+      "device_id": 0,
+      "label": "q4:step:2048:past=0",
+      "step_start_ns": 1109327380,
+      "symbol": "_finish",
+      "count": 160,
+      "sum_ns": 646857
+    },
+    {
+      "device_id": 0,
+      "label": "q4:step:2048:past=0",
+      "step_start_ns": 1109327380,
+      "symbol": "_gather_softmax_scatter",
+      "count": 160,
+      "sum_ns": 2727185
+    },
+    {
+      "device_id": 0,
+      "label": "q4:step:2048:past=0",
+      "step_start_ns": 1109327380,
+      "symbol": "_qsa_mqa_paged_prefill_kernel",
+      "count": 10,
+      "sum_ns": 4202173
+    },
+    {
+      "device_id": 0,
+      "label": "q4:step:2048:past=0",
+      "step_start_ns": 1109327380,
+      "symbol": "_qsa_predecode_kv_sm75",
+      "count": 10,
+      "sum_ns": 71486
+    },
+    {
+      "device_id": 0,
+      "label": "q4:step:2048:past=0",
+      "step_start_ns": 1109327380,
+      "symbol": "persistent_topk_kernel",
+      "count": 10,
+      "sum_ns": 146616
+    },
+    {
+      "device_id": 0,
+      "label": "q4:step:64:past=2048",
+      "step_start_ns": 1519156500,
+      "symbol": "_qsa_merge_splitk_kernel",
+      "count": 10,
+      "sum_ns": 109500
+    },
+    {
+      "device_id": 0,
+      "label": "q4:step:64:past=2048",
+      "step_start_ns": 1519156500,
+      "symbol": "_qsa_mqa_paged_prefill_kernel",
+      "count": 10,
+      "sum_ns": 483308
+    },
+    {
+      "device_id": 0,
+      "label": "q4:step:64:past=2048",
+      "step_start_ns": 1519156500,
+      "symbol": "_qsa_sparse_paged_gqa_splitk_kernel",
+      "count": 10,
+      "sum_ns": 10548293
+    },
+    {
+      "device_id": 0,
+      "label": "q4:step:64:past=2048",
+      "step_start_ns": 1519156500,
+      "symbol": "persistent_topk_kernel",
+      "count": 10,
+      "sum_ns": 61024
+    },
+    {
+      "device_id": 0,
+      "label": "q4:step:1984:past=2112",
+      "step_start_ns": 1709724569,
+      "symbol": "_finish",
+      "count": 160,
+      "sum_ns": 588491
+    },
+    {
+      "device_id": 0,
+      "label": "q4:step:1984:past=2112",
+      "step_start_ns": 1709724569,
+      "symbol": "_gather_softmax_scatter",
+      "count": 160,
+      "sum_ns": 6850802
+    },
+    {
+      "device_id": 0,
+      "label": "q4:step:1984:past=2112",
+      "step_start_ns": 1709724569,
+      "symbol": "_qsa_mqa_paged_prefill_kernel",
+      "count": 10,
+      "sum_ns": 10183924
+    },
+    {
+      "device_id": 0,
+      "label": "q4:step:1984:past=2112",
+      "step_start_ns": 1709724569,
+      "symbol": "_qsa_predecode_kv_sm75",
+      "count": 10,
+      "sum_ns": 138717
+    },
+    {
+      "device_id": 0,
+      "label": "q4:step:1984:past=2112",
+      "step_start_ns": 1709724569,
+      "symbol": "persistent_topk_kernel",
+      "count": 10,
+      "sum_ns": 1676446
+    },
+    {
+      "device_id": 1,
+      "label": "q4:step:2048:past=0",
+      "step_start_ns": 1109715888,
+      "symbol": "_finish",
+      "count": 160,
+      "sum_ns": 643946
+    },
+    {
+      "device_id": 1,
+      "label": "q4:step:2048:past=0",
+      "step_start_ns": 1109715888,
+      "symbol": "_gather_softmax_scatter",
+      "count": 160,
+      "sum_ns": 2722517
+    },
+    {
+      "device_id": 1,
+      "label": "q4:step:2048:past=0",
+      "step_start_ns": 1109715888,
+      "symbol": "_qsa_mqa_paged_prefill_kernel",
+      "count": 10,
+      "sum_ns": 4122623
+    },
+    {
+      "device_id": 1,
+      "label": "q4:step:2048:past=0",
+      "step_start_ns": 1109715888,
+      "symbol": "_qsa_predecode_kv_sm75",
+      "count": 10,
+      "sum_ns": 72572
+    },
+    {
+      "device_id": 1,
+      "label": "q4:step:2048:past=0",
+      "step_start_ns": 1109715888,
+      "symbol": "persistent_topk_kernel",
+      "count": 10,
+      "sum_ns": 144250
+    },
+    {
+      "device_id": 1,
+      "label": "q4:step:64:past=2048",
+      "step_start_ns": 1519409461,
+      "symbol": "_qsa_merge_splitk_kernel",
+      "count": 10,
+      "sum_ns": 108381
+    },
+    {
+      "device_id": 1,
+      "label": "q4:step:64:past=2048",
+      "step_start_ns": 1519409461,
+      "symbol": "_qsa_mqa_paged_prefill_kernel",
+      "count": 10,
+      "sum_ns": 488271
+    },
+    {
+      "device_id": 1,
+      "label": "q4:step:64:past=2048",
+      "step_start_ns": 1519409461,
+      "symbol": "_qsa_sparse_paged_gqa_splitk_kernel",
+      "count": 10,
+      "sum_ns": 10702048
+    },
+    {
+      "device_id": 1,
+      "label": "q4:step:64:past=2048",
+      "step_start_ns": 1519409461,
+      "symbol": "persistent_topk_kernel",
+      "count": 10,
+      "sum_ns": 60957
+    },
+    {
+      "device_id": 1,
+      "label": "q4:step:1984:past=2112",
+      "step_start_ns": 1710034416,
+      "symbol": "_finish",
+      "count": 160,
+      "sum_ns": 575136
+    },
+    {
+      "device_id": 1,
+      "label": "q4:step:1984:past=2112",
+      "step_start_ns": 1710034416,
+      "symbol": "_gather_softmax_scatter",
+      "count": 160,
+      "sum_ns": 6849816
+    },
+    {
+      "device_id": 1,
+      "label": "q4:step:1984:past=2112",
+      "step_start_ns": 1710034416,
+      "symbol": "_qsa_mqa_paged_prefill_kernel",
+      "count": 10,
+      "sum_ns": 10065785
+    },
+    {
+      "device_id": 1,
+      "label": "q4:step:1984:past=2112",
+      "step_start_ns": 1710034416,
+      "symbol": "_qsa_predecode_kv_sm75",
+      "count": 10,
+      "sum_ns": 131033
+    },
+    {
+      "device_id": 1,
+      "label": "q4:step:1984:past=2112",
+      "step_start_ns": 1710034416,
+      "symbol": "persistent_topk_kernel",
+      "count": 10,
+      "sum_ns": 1654145
+    }
+  ]
+}

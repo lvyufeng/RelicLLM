@@ -150,6 +150,19 @@ def row_invariant_conv1d(x, weight, bias=None, stride=1, padding=0, dilation=1, 
     ], dim=-1)
 
 
+def _dense_fp16_weight(weight: torch.Tensor) -> torch.Tensor:
+    """The FP16 form of a dense projection weight.
+
+    A weight already stored as FP16 is returned untouched, which is the point: the builder can
+    convert at load under ``POCKETLLM_QWEN4_DENSE_FP16_LOAD`` and this becomes a no-op. What it
+    must never do is keep a second copy beside the BF16 original -- that is 1.1 GiB across the
+    model's dense projections and this card has 0.1 GiB spare.
+    """
+    if weight.dtype is torch.float16:
+        return weight
+    return weight.to(torch.float16)
+
+
 def prefill_linear(
     x: torch.Tensor,
     weight: torch.Tensor,
@@ -185,7 +198,29 @@ def prefill_linear(
     if supported_bf16 and _dense_fp16_fp32_output_enabled(rows):
         return _fp16_fp32_linear(x, weight)
     if supported_bf16 and _dense_fp16_enabled(rows):
-        return F.linear(x.to(torch.float16), weight.to(torch.float16)).to(torch.bfloat16)
+        # The activation cast is one small tensor and is cheap. The weight cast is not: for the
+        # GDN input projections it is 32 MiB, and doing it per call measured 0.4493 ms against
+        # 0.1187 ms for the same four GEMMs with FP16 weights already in place -- a 3.78x
+        # slowdown on identical arithmetic, 15.53 ms/token over 30 layers.
+        #
+        # Caching the cast copy here instead is not an option: those copies are 1.1 GiB across
+        # the model's dense projections, and this card runs at 21.4 of 21.5 GiB. The W4A16
+        # repack cache died the same way. The conversion belongs at load, where the FP16 tensor
+        # can replace the BF16 one rather than sit beside it -- see
+        # `POCKETLLM_QWEN4_DENSE_FP16_LOAD` in the builder.
+        return F.linear(x.to(torch.float16), _dense_fp16_weight(weight)).to(torch.bfloat16)
+    # A weight converted to FP16 at load, with a BF16 activation arriving from the residual
+    # stream. This is the shape `POCKETLLM_QWEN4_DENSE_FP16_LOAD` produces, and it has to take the
+    # same GEMM as the branch above or the conversion buys nothing: `native_fp16` requires the
+    # activation to be FP16 too, and `supported_bf16` requires the weight to be BF16, so this
+    # combination falls between them and lands on a BF16xFP16 `F.linear` that raises.
+    if (
+        x.device.type == "cuda"
+        and x.dtype is torch.bfloat16
+        and weight.dtype is torch.float16
+        and same_device
+    ):
+        return F.linear(x.to(torch.float16), weight).to(torch.bfloat16)
     return F.linear(x, weight)
 
 
@@ -202,6 +237,30 @@ def _hc_fp16_components(rows: int) -> tuple[bool, bool, bool]:
         all_enabled or _env_enabled("POCKETLLM_QWEN4_HC_FP16_MIX_UP", "0"),
         all_enabled or _env_enabled("POCKETLLM_QWEN4_HC_FP16_INJECT", "0"),
     )
+
+
+def _hc_down_inject_fused_enabled(rows: int) -> bool:
+    """Whether to take the fused BF16 down+inject entry instead of the FP16 path.
+
+    **Row-gated, and the gate is not optional.** The fused entry is BF16, so it competes with the
+    FP16 tensor-core path rather than replacing it, and which one wins flips with the row count:
+
+        rows=4   (decode)   fused 0.0811 ms   FP16 0.4016 ms   -> fused 5x faster
+        rows=4096 (prefill)  fused 63 ms/token  FP16 27 ms/token -> fused 2.3x slower
+
+    At decode the mixer is launch-bound -- five tiny elementwise ops cost more than the GEMMs --
+    and one fused launch removes all of it. At prefill the GEMMs are large enough that SM75's lack
+    of a BF16 tensor-core path dominates and the FP16 path wins by a wide margin. An ungated
+    switch measured 997 tok/s prefill with it off against 486 with it on.
+
+    It also changes the arithmetic: BF16 carries 8 mantissa bits against FP16's 11, and the two
+    agree to about 0.25% on a 74.0-magnitude reference. Tokens were identical across four runs at
+    4K/128, but a mixer feeds every layer, so this stays opt-in.
+    """
+    if not _env_enabled("POCKETLLM_QWEN4_HC_DOWN_INJECT_FUSED", "0"):
+        return False
+    min_rows = int(os.environ.get("POCKETLLM_QWEN4_HC_DOWN_INJECT_FUSED_MAX_ROWS", "16"))
+    return rows <= min_rows
 
 
 def _hc_fp16_enabled(rows: int) -> bool:
@@ -519,6 +578,19 @@ class GatedResidual:
         self.mix_down = mix_down
         self.mix_up = mix_up
         self.block_inject = block_inject
+        # The reference merges down and injection into one padded projection. Replace
+        # the original allocations with views so decode can still use its own path.
+        self._reference_hc = (os.environ.get("POCKETLLM_QWEN4_HC_PREFILL", "0") == "1"
+                              and mix_down.is_cuda and mix_down.dtype is torch.float16
+                              and torch.cuda.get_device_capability(mix_down.device) == (7, 5))
+        self._reference_hc_weight = None
+        if self._reference_hc and block_inject is not None:
+            n, branches = mix_down.shape[0], block_inject.shape[0]
+            packed = mix_down.new_zeros(((n + branches + 15) // 16 * 16, mix_down.shape[1]))
+            packed[:n].copy_(mix_down)
+            packed[n:n + branches].copy_(block_inject)
+            self._reference_hc_weight = packed
+            self.mix_down, self.block_inject = packed[:n], packed[n:n + branches]
         #: The fp16 copies of the three mixer weights, made on first use and kept.
         #:
         #: The fp16 path used to convert them on every call, which is a per-token cast of every
@@ -526,6 +598,37 @@ class GatedResidual:
         #: weights that never change.  They are built during the first step, which runs before any
         #: capture, so the recording sees a stable address and no allocation happens mid-replay.
         self._fp16_weights: dict[int, torch.Tensor] = {}
+
+    def reference_combine(self, residual, block, injection):
+        """Materialize pending streams before a PLE layer; injection is still a logit."""
+        from relic_core.kernels.qwen4_hc_sm75 import hc_combine
+
+        flat = residual.view(-1, residual.shape[-1])
+        return hc_combine(flat, block.reshape(-1, self.hidden_size), injection, self.hc_count).view_as(residual)
+
+    def reference_mix(self, residual, pending=None):
+        """The SM75 FP16 prefill mixer. Return (streams, mixed input, raw injection logits)."""
+        from relic_core.kernels.qwen4_hc_sm75 import grouped_gemma_rmsnorm, hc_combine_norm, hc_gate_mix, hc_silu
+
+        flat = residual.view(-1, residual.shape[-1])
+        norm = self.hc_norm
+        if pending is None:
+            xn = grouped_gemma_rmsnorm(flat, norm.weight, norm.eps, self.hc_count)
+        else:
+            block, injection = pending
+            flat, xn = hc_combine_norm(flat, block.reshape(-1, self.hidden_size), injection,
+                                       norm.weight, norm.eps, self.hc_count)
+        if self.block_inject is None:
+            low, injection = F.linear(xn, self.mix_down), None
+        else:
+            if self._reference_hc_weight is None:
+                raise RuntimeError("the FP16 SM75 prefill mixer requires packed down/injection weights")
+            projected = F.linear(xn, self._reference_hc_weight)
+            n = self.mix_down.shape[0]
+            low, injection = projected[:, :n], projected[:, n:n + self.hc_count]
+        gate = F.linear(hc_silu(low, self.hc_count), self.mix_up)
+        mixed = hc_gate_mix(xn, gate, self.hc_count)
+        return flat.view_as(residual), mixed.view(*residual.shape[:-1], self.hidden_size), injection
 
     def _weight_fp16(self, tensor: torch.Tensor) -> torch.Tensor:
         """The fp16 view of a mixer weight, optionally kept between steps.
@@ -542,9 +645,69 @@ class GatedResidual:
             self._fp16_weights[id(tensor)] = cached
         return cached
 
+    def _down_inject_fused(self, normed: torch.Tensor, hyper_input: torch.Tensor):
+        """Both input projections, the silu and the inject gate in two fused launches, or None.
+
+        relic-core ships `qwen4_exp_hc_down_inject` and this repository never called it. It
+        requires BF16 operands, so it is mutually exclusive with the FP16 tensor-core path that
+        `POCKETLLM_QWEN4_HC_FP16` enables -- which is why it is a separate switch rather than a
+        replacement.
+
+        Measured at the serving batch of 4 rows, on the same inputs:
+
+            fused BF16, one launch         0.0372 ms
+            FP16 tensor cores, five ops    0.1712 ms   (0.22x)
+
+        Over the 32 mixer calls a decode token makes that is 4.29 ms/token. The five-op FP16
+        sequence spends 0.102 ms in launches for elementwise work on 0.06 MiB, and the fused entry
+        removes all of it.
+
+        The arithmetic is not the same: BF16 carries 8 mantissa bits against FP16's 11, so the two
+        disagree by about 0.25% on a 74.0-magnitude reference -- inside BF16 rounding. That is why
+        this is opt-in. The generated tokens have to be checked against the baseline before it
+        becomes a default, and a mixer feeds every layer, so a small drift compounds.
+        """
+        if (
+            normed.device.type != "cuda"
+            or normed.dtype is not torch.bfloat16
+            or self.mix_down.dtype is not torch.bfloat16
+            or self.block_inject is None
+            or self.block_inject.dtype is not torch.bfloat16
+            or not normed.is_contiguous()
+            or not self.mix_down.is_contiguous()
+            or not self.block_inject.is_contiguous()
+            or self.block_inject.shape[0] != self.hc_count
+        ):
+            return None
+        ext = load_ops()
+        entry = getattr(ext, "qwen4_exp_hc_down_inject", None) if ext is not None else None
+        if entry is None:
+            return None
+        # The entry allocates its outputs as `[normed.size(0), mix_down.size(0)]`, so it wants the
+        # activation as `[rows, width]` with the lead axes already flattened. Handed the caller's
+        # `[1, rows, width]` it produced `[1, rank]` -- one row's worth of a four-row result.
+        lead = normed.shape[:-1]
+        flat = normed.reshape(-1, normed.shape[-1])
+        down, inject = entry(flat, self.mix_down, self.block_inject, self.hc_count)
+        # It applies silu and the scaled sigmoid gate itself, so `down` is already the
+        # post-activation bottleneck and `inject` is already `2 * sigmoid(... / hc_count)`.
+        up_input = (down if down.dtype is normed.dtype else down.to(normed.dtype)).reshape(
+            *lead, down.shape[-1]
+        )
+        mixed_gate = _hc_up_mix_fused(up_input, self.mix_up, normed, self.hc_count, self.hidden_size)
+        if mixed_gate is None:
+            w = torch.sigmoid(row_invariant_linear(up_input, self.mix_up))
+            w = w.unflatten(-1, (self.hc_count, self.hidden_size))
+            mixed_gate = (w * normed.unflatten(-1, (self.hc_count, self.hidden_size))).mean(dim=-2)
+        return mixed_gate, hyper_input, inject.reshape(*lead, inject.shape[-1])
+
     def __call__(self, hyper_input: torch.Tensor):
         normed = self.hc_norm(hyper_input)
         rows = hyper_input.numel() // hyper_input.shape[-1]
+        if _hc_down_inject_fused_enabled(rows):
+            fused = self._down_inject_fused(normed, hyper_input)
+            if fused is not None:
+                return fused
         fp16_down, fp16_up, fp16_inject = _hc_fp16_components(rows)
         fp16_supported = (
             normed.device.type == "cuda"
@@ -806,9 +969,8 @@ class NGramHasher:
     """
 
     def __init__(self, config: Qwen4ExpTextConfig, ple_layer_index: int, device: torch.device) -> None:
-        # The hash runs on int64 token ids and its output feeds a host-side
-        # gather, so it stays on the CPU regardless of the compute device: doing
-        # it on the GPU would only add a device round-trip.
+        # The default lookup consumes row IDs on the host. The opt-in mapped
+        # prefill owner makes its own device copy of the small hash parameters.
         device = torch.device("cpu")
         self.ngram_size = config.ngram_size
         self.context_len = config.ngram_size - 1
@@ -913,14 +1075,42 @@ class NGramHasher:
 
 
 class TopKRouter:
-    """Softmax-over-all-experts router with renormalized top-k weights."""
+    """Softmax-over-all-experts router with renormalized top-k weights.
+
+    The eager path is four kernels: a GEMV, a float32 softmax, a top-k and a divide. At the decode
+    shape those cost 0.4301 ms per call inside a real step against a single-launch floor of
+    0.0354 ms, so most of the router's 17.19 ms/token is launch latency rather than work.
+    ``POCKETLLM_QWEN4_ROUTER_FUSED=1`` runs the whole thing as one Triton kernel instead -- see
+    `router_triton`, which measures 2.08x queued and 1.50x starved with identical expert ids.
+    """
 
     def __init__(self, weight: torch.Tensor, top_k: int, *, norm_topk_prob: bool = True) -> None:
         self.weight = weight
         self.top_k = top_k
         self.norm_topk_prob = norm_topk_prob
+        self._fused = os.environ.get("POCKETLLM_QWEN4_ROUTER_FUSED", "0") == "1"
+        self._reference_route = os.environ.get("POCKETLLM_QWEN4_ROUTE_PREFILL", "0") == "1"
 
     def __call__(self, hidden_states: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        if (self._reference_route and self.norm_topk_prob and self.top_k == 8
+                and self.weight.shape[0] == 256 and hidden_states.shape[0] >= 64
+                and hidden_states.is_cuda and hidden_states.dtype is self.weight.dtype is torch.float16
+                and torch.cuda.get_device_capability(hidden_states.device) == (7, 5)):
+            from relic_core.kernels.qwen4_route_sm75 import qwen4_route_sm75
+
+            # The checkpoint gate produces FP16 logits. The reference top-8 weights
+            # stay FP32 all the way into Marlin; widening after a half cast is too late.
+            return qwen4_route_sm75(F.linear(hidden_states, self.weight))
+        if (self._fused and self.norm_topk_prob
+                and hidden_states.device.type == "cuda"
+                and self.weight.device == hidden_states.device
+                and self.weight.dtype is torch.bfloat16
+                and hidden_states.dtype is torch.bfloat16):
+            from relicllm.models.qwen4_exp.router_triton import fused_router
+
+            values, indices = fused_router(hidden_states, self.weight, self.top_k)
+            return values.to(hidden_states.dtype), indices.to(torch.int64)
+
         logits = row_invariant_linear(hidden_states, self.weight)
         probs = F.softmax(logits, dim=-1, dtype=torch.float32)
         top_value, indices = torch.topk(probs, self.top_k, dim=-1)

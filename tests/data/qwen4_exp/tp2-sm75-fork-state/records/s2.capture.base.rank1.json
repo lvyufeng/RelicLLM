@@ -1,0 +1,82 @@
+{
+  "mode": "capture",
+  "plan": {
+    "state_protocol": "common_bf16_fp16_fp8",
+    "arms": [
+      "base",
+      "order-check-a"
+    ],
+    "sample": 2,
+    "prompt_sha256": "3920ec405a3c9d3f64ad26a474c3aacfaf356e170039254b8081f9dbc1385f3f",
+    "prompt_len": 4096,
+    "rank_world": 2,
+    "model_revision": "7d83fac3c8f038eebf69d6373e332853fb5001a7",
+    "tokenizer_revision": "c06f0c19d9411aba77f8d5948f69ae825c7161cb",
+    "common": [
+      220,
+      16,
+      15,
+      15
+    ],
+    "first_differing_id_1based": 5,
+    "expected_at_fork": {
+      "base": 4,
+      "order-check-a": 15
+    },
+    "cuts": [
+      {
+        "number_of_decode_inputs_already_consumed": 0,
+        "cache_length": 4096,
+        "feed": [
+          220,
+          16,
+          15,
+          15
+        ]
+      },
+      {
+        "number_of_decode_inputs_already_consumed": 3,
+        "cache_length": 4099,
+        "feed": [
+          15
+        ]
+      }
+    ],
+    "explanation": "Cut 0: change prompt-derived state at fixed decoder or change decoder at fixed prompt-derived state. Last cut: swap only the final one-token decode at the same incoming state. Canonicalization changes representable states; same-source controls must pass."
+  },
+  "native": [
+    220,
+    16,
+    15,
+    15,
+    4
+  ],
+  "decoder": "base",
+  "state_readback": "bitwise canonical",
+  "rows": [],
+  "observed_global_fork_scores": {
+    "native": {
+      "top_ids": [
+        4,
+        15,
+        1705,
+        3845,
+        17900,
+        11146,
+        38860,
+        15699
+      ],
+      "scores": [
+        12.375,
+        12.25,
+        10.375,
+        10.375,
+        10.1875,
+        10.0625,
+        9.8125,
+        9.8125
+      ],
+      "base_minus_candidate": 0.125
+    }
+  }
+}

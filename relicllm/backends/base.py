@@ -526,11 +526,19 @@ class RuntimeAdapter(RankedWorker, BackendBase):
                 f"serving a {self._RUNTIME_LABEL} checkpoint needs `transformers` for its tokenizer"
             ) from exc
         try:
-            return AutoTokenizer.from_pretrained(path, trust_remote_code=True)
-        except (OSError, ValueError) as exc:
+            tokenizer = AutoTokenizer.from_pretrained(path, trust_remote_code=True, **self._tokenizer_options())
+        except (ImportError, OSError, ValueError) as exc:
             raise ConfigurationError(
                 f"no tokenizer could be read from {path}: {exc}; pass --tokenizer-path"
             ) from exc
+        self._validate_tokenizer(tokenizer)
+        return tokenizer
+
+    def _tokenizer_options(self) -> dict[str, Any]:
+        return {}
+
+    def _validate_tokenizer(self, tokenizer: Any) -> None:
+        """An adapter may require a release-specific tokenizer protocol."""
 
     def _tokenizer_directory(self) -> str:
         """Where :meth:`_open_tokenizer` reads the tokenizer from.

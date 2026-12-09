@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from relicllm.api import BackendCapabilities, EngineArgs, UnsupportedFeatureError
+from relicllm.models.qwen4_exp.config import is_qwen4_moe_config
 from relicllm.protocol.contract import ServedFields
 
 
@@ -151,15 +152,12 @@ def is_xing4_config(config: Mapping[str, Any]) -> bool:
 
 
 def is_qwen4_exp_config(config: Mapping[str, Any]) -> bool:
-    """Whether a config describes Qwen3.8-Flash-Next.
+    """Whether the existing runtime can read this checkpoint's text architecture.
 
-    This release is a conditional-generation wrapper: the root says ``model_type=qwen4_exp`` and
-    ``architectures=["Qwen4ExpForConditionalGeneration"]`` beside a ``vision_config``, and the text
-    stack is nested under ``text_config`` with its own ``qwen4_exp_text``. The nested walk in
-    :func:`_names_model` is what reads through to it, which is why this is a one-line predicate
-    despite the two-level shape.
+    Qwen3.8-Flash-Next uses ``qwen4_exp`` / ``qwen4_exp_text``. The formal
+    Qwen4-35B-A3B release uses ``qwen4_moe`` / ``qwen4_moe_text``.
     """
-    return _names_model(config, _QWEN4EXP_TYPES, "qwen4exp")
+    return _names_model(config, _QWEN4EXP_TYPES, "qwen4exp") or is_qwen4_moe_config(config)
 
 
 def is_deepseek_v4_config(config: Mapping[str, Any]) -> bool:
@@ -405,8 +403,8 @@ def _identify_xing4(args: EngineArgs) -> Identification:
 
 
 _QWEN4EXP_ONLY = (
-    "backend='qwen4_exp' serves Qwen3.8-Flash-Next checkpoints only: a directory whose "
-    "config.json says model_type=qwen4_exp (or nests a text_config that does)"
+    "backend='qwen4_exp' serves the text stack of Qwen3.8-Flash-Next and Qwen4-35B-A3B "
+    "checkpoints only: config.json must identify qwen4_exp or qwen4_moe at the root or in text_config"
 )
 
 
@@ -578,9 +576,9 @@ RUNTIMES: dict[str, RuntimeCapabilities] = {
         models=("qwen4_exp",),
         model_formats=("safetensors",),
         devices=("cuda",),
-        # One mutable KV cache serves one sequence, exactly as for the runtimes above, so a width
-        # above 1 is refused rather than accepted and ignored.
-        supports_batch=False,
+        # The formal release can opt into token iteration with resident W4A16. The adapter
+        # still reports False for its serialized compatibility path.
+        supports_batch=True,
         supports_cancellation=True,
         # The same two fields as the other two specific runtimes. This one samples greedily with
         # `argmax`, so half the sampling table has nothing to apply to -- which is the reason the

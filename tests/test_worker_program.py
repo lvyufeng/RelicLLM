@@ -36,6 +36,9 @@ class FakeBackend:
         if on_ready is not None:
             on_ready()
 
+    def close(self) -> None:
+        EVENTS.append("closed")
+
 
 #: What the rank did, in order. Readiness is a moment, not a flag: a rank that announced before
 #: it loaded is the failure this exists to catch, and a boolean cannot tell the two apart.
@@ -140,7 +143,7 @@ def test_a_runtime_that_loads_lazily_announces_from_the_load(worker_env):
     """
     worker.main()
 
-    assert EVENTS == ["constructed", "loop", "ready POCKETLLM_RANK_READY rank=2"]
+    assert EVENTS == ["constructed", "loop", "ready POCKETLLM_RANK_READY rank=2", "closed"]
     assert FakeBackend.instances[0].on_ready is not None
 
 
@@ -168,7 +171,7 @@ def test_a_runtime_that_loads_eagerly_announces_before_the_loop(worker_env, monk
 
     worker.main()
 
-    assert EVENTS == ["constructed", "ready POCKETLLM_RANK_READY rank=2", "loop"]
+    assert EVENTS == ["constructed", "ready POCKETLLM_RANK_READY rank=2", "loop", "closed"]
     assert FakeBackend.instances[0].on_ready is None
 
 
@@ -198,3 +201,20 @@ def test_the_two_paths_are_read_for_every_runtime(worker_env, monkeypatch, tmp_p
     args = FakeBackend.instances[0].args
     assert args.config_path == str(tmp_path / "config.json")
     assert args.tokenizer_path == "/nonexistent/tokenizer"
+
+
+def test_qwen4_supervised_worker_has_the_same_default_context_and_lane_count(worker_env, monkeypatch):
+    from relicllm.backends.factory import _worker_env
+    from relicllm.backends.qwen4_exp_backend import DEFAULT_MAX_SEQ_LEN
+
+    args = EngineArgs(model="/unused/qwen4", backend="qwen4_exp", tensor_parallel_size=2,
+                      max_batch_size=4, enable_batching=True)
+    for name, value in _worker_env(args, "qwen4_exp").items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("TP_RANK", "1")
+    worker.main()
+    peer = FakeBackend.instances[0].args
+    assert peer.tensor_parallel_rank == 1
+    assert peer.max_model_len == DEFAULT_MAX_SEQ_LEN
+    assert peer.max_batch_size == 4 and peer.enable_batching is True
+    assert EVENTS[-1] == "closed"

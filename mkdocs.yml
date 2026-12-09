@@ -131,6 +131,7 @@ nav:
       - Ternary-Bonsai-2-27B: models/ternary-bonsai-2-27b.md
       - Xing4.0-29B-A4B: models/xing4.0-29b-a4b.md
       - Qwen3.8-Flash-Next: models/qwen3.8-flash-next.md
+      - Qwen4-35B-A3B: models/qwen4-35b-a3b.md
   - Guides:
       - Overview: guides/index.md
       - Benchmarking and reporting: guides/benchmarking.md
@@ -142,6 +143,7 @@ nav:
       - Roadmap for old hardware: performance/old_hardware_roadmap.md
       - DSpark speculative decoding: performance/dspark.md
       - MiniMax decode bottleneck: performance/minimax_decode_bottleneck_analysis.md
+      - Qwen4-35B-A3B prefill on two RTX 2080 Ti: performance/qwen4_tp2_prefill_1to1.md
       - Qwen4-Exp expert placement: performance/qwen4_exp_performance.md
       - Qwen4-Exp MTP verify graph: performance/qwen4_exp_mtp_verify_graph.md
       - Qwen4-Exp 4-bit expert bank: performance/qwen4_exp_4bit_accuracy.md
@@ -180,6 +182,8 @@ nav:
       - Qwen3.8-27B-FP8 design and measurements: architecture/qwen3_8_27b_fp8_design.md
       - Qwen3.8-27B-NVFP4 design and measurements: architecture/qwen3_8_27b_nvfp4_design.md
       - Qwen3.8-27B BF16 design and measurements: architecture/qwen3_8_27b_bf16_design.md
+      - Qwen4-35B-A3B TP2 design and measurements: architecture/qwen4_35b_a3b_tp2.md
+      - Qwen4-35B-A3B reference provenance: architecture/qwen4_35b_a3b_target_provenance.md
       - DeepSeek-V4-Flash design and measurements: architecture/deepseek_v4_design.md
       - GLM-5.2 design and measurements: architecture/glm_5_2_design.md
       - MiniMax-M2.7 design and measurements: architecture/minimax_m2_7_design.md

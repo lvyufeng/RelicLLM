@@ -158,7 +158,15 @@ class ShardedWorkerMixin:
         """
         import torch.distributed as dist
 
-        dist.barrier()
+        group = self._worker_control_group()
+        if group is None:
+            dist.barrier()
+        else:
+            dist.barrier(group=group)
+
+    def _worker_control_group(self):
+        """An adapter may use a separate group for ordered host-side coordination."""
+        return None
 
     def close(self) -> None:
         """Broadcast the shutdown to the workers, then close the base.

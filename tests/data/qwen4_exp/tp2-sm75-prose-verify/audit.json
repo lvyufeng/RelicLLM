@@ -1,0 +1,131 @@
+{
+  "schema": "qwen4-prose-verify-v1",
+  "kind": "real-prose acceptance reading and 4,300 tok/s re-verification",
+  "timing_valid": false,
+  "timing_note": "The prose wall times are a reading of what the two configured servers did, not a benchmark. The 4K/128 figures are single-run records kept beside the archived value because that value no longer reproduces; neither is added to any timing table.",
+  "purpose": "The paired prefill study used random token IDs, which cannot show whether the configuration still answers ordinary questions. This verification sends the same three real-prose prompts to the original and to the dense-reader configuration, records the generated text, and re-measures the 4,096-token case after the configuration crashed on a neighbouring length.",
+  "prompts": {
+    "source": "A 1.53M-character Chinese novel on the host, read in one 6,619-character excerpt per prompt.",
+    "record": "prompts/novel-prompts.json",
+    "note": "The absolute path of the novel is replaced by a placeholder in the archived copy.",
+    "tasks": [
+      {
+        "name": "continue",
+        "instruction": "\u8bf7\u63a5\u7740\u4e0a\u9762\u7684\u5185\u5bb9\u7ee7\u7eed\u5f80\u4e0b\u5199\uff0c\u5927\u7ea6\u4e00\u767e\u4e94\u5341\u5b57\u3002",
+        "prompt_tokens": 4096,
+        "prompt_sha256": "237ca2e9ff1c5e4ec4d1720a3578aa74a88373ce8597776c021acd902451adab"
+      },
+      {
+        "name": "summary",
+        "instruction": "\u8bf7\u7528\u4e09\u53e5\u8bdd\u6982\u62ec\u4e0a\u9762\u8fd9\u6bb5\u6587\u5b57\u8bb2\u4e86\u4ec0\u4e48\u3002",
+        "prompt_tokens": 4093,
+        "prompt_sha256": "97398700efec72affa581fefeef575ff565a276a36ec54ed6c10f9d728b66a6a"
+      },
+      {
+        "name": "question",
+        "instruction": "\u6839\u636e\u4e0a\u9762\u7684\u5185\u5bb9\u56de\u7b54\uff1a\u4e3b\u4eba\u516c\u662f\u8c01\uff1f\u4ed6\u7ecf\u5386\u4e86\u4ec0\u4e48\uff1f",
+        "prompt_tokens": 4095,
+        "prompt_sha256": "e0d2f1cecdf876b366cdada8b1be8967ddda95119f8e0e688f27e5ce254ff69b"
+      }
+    ],
+    "controls": "Same prompts to both configurations, one fresh server process each, zero cached tokens, 128 generated tokens, temperature 0."
+  },
+  "baseline": {
+    "configuration": "original RelicLLM, BF16 activations, one 4096-token span",
+    "record": "runs/novel-baseline.json",
+    "wall_s": [
+      22.5,
+      21.61,
+      26.62
+    ],
+    "reading": "Coherent Chinese on all three tasks: the continuation stays in the novel's scene and voice, the summary lists the plot beats, and the answer identifies the protagonist and his journey.",
+    "mechanics": "128 completion tokens each, finish_reason length, zero cached tokens."
+  },
+  "defect_found": {
+    "trigger": "The 4,093-token prompt (the summary task) on the dense-reader configuration.",
+    "status": "HTTP 503; both TP ranks exited and the client received no tokens.",
+    "site": "relic_core/kernels/qsa_dense_reader_sm75.py:75",
+    "message": "the dense QSA reader is built for the measured Qwen4 TP2 prefill shapes only",
+    "cause": "The staged dense reader accepts only row counts 64, 1984 and 2048, which are the widths the paired 4,096-token study happened to produce. A prompt one token short of 4,096 ends in a span of 1983 or 1981, which the reader plan does not name, so the assertion fires instead of falling back.",
+    "archive": "logs/novel-fast-crash.server.log (both rank tracebacks, paths reduced to placeholders)",
+    "also_worked": "The 4,096-token prompt itself completed on that build in 107.6 s, reported by the run session; no client payload for it survived the crash, so it is recorded as a report rather than as a payload.",
+    "classified_as": "A defect found by this test, not a passed gate and not a candidate for promotion."
+  },
+  "fallback": {
+    "change": "A span the reader plan does not name keeps the pinned sparse reader instead of raising.",
+    "record": "runs/novel-fast2.json",
+    "wall_s": [
+      35.35,
+      34.04,
+      34.13
+    ],
+    "reading": "After the fallback all three tasks generate coherent Chinese, with the same task structure as the baseline: a continuation, a three-point summary, and an answer naming the protagonist.",
+    "mechanics": "128 completion tokens each, zero cached tokens, same prompts and hashes as the baseline."
+  },
+  "speed": {
+    "this_run": {
+      "record": "runs/bench4-4k128.json",
+      "median_ttft_s": 0.949028,
+      "input_tokens_per_s": 4315.99
+    },
+    "archived": {
+      "record": "../tp2-sm75-prefill-1to1/benches/4k128-order-check-a.json",
+      "input_tokens_per_s": 4322.84,
+      "second_run": 4333.74
+    },
+    "control_same_staged_snapshot": {
+      "record": "runs/control-4k128.json",
+      "input_tokens_per_s": 4126.17
+    },
+    "spread_of_fresh_runs": {
+      "runs/bench2-4k128.json": 4253.98,
+      "runs/bench3-4k128.json": 4352.95,
+      "runs/bench4-4k128.json": 4315.99,
+      "runs/control-4k128.json": 4126.17
+    },
+    "finding": "The archived 4,322.84 and 4,333.74 describe those two runs. A fresh control of the same staged snapshot through its own launch script gave 4,126.17 and emitted a prompt-3 sequence the original never emitted, so neither the archived speed nor the archived IDs reproduce."
+  },
+  "non_reproducibility": {
+    "prompt_3": "Four distinct sequences across seven runs: the archived original and the archived candidate pair share one, this verification's control and bench2 share a second, bench3 has a third, and the archived original's fresh cohorts include a fourth.",
+    "prompt_1": "Three sequences: the archived original and the archived candidates share one, bench2 and the control a second, bench4 a third.",
+    "prompt_2": "Three sequences: the archived original has one, the archived candidates plus bench2, bench4 and the control a second, and bench3 a third.",
+    "consequence": "The configuration is not reproducible across processes on prompt 3 (and not on prompt 1 either). The archived pair agreeing on all 384 IDs describes those two runs."
+  },
+  "acceptance": {
+    "basis": "Ordinary generation is accepted on the real-prose evidence: after the fallback, both configurations produce coherent Chinese on the same three prompts, and the dense-reader configuration still runs the 4,096-token case at the archived speed class.",
+    "not_accepted": "The dense-reader configuration is not accepted as identical to the original: its fresh runs emit sequences the original never emitted, and the crash above was a real defect that had to be fixed.",
+    "gate": "The 384-ID gate against the single archived cohort stays unpassed and unrelaxed. No candidate is promoted, and this directory adds no row to any timing table.",
+    "timing_valid": false
+  },
+  "tool": {
+    "natural_client.py": {
+      "sha256": "95cbac117024a45b4e2d18926d5c72f66636e1afb641fde38f63629d2b45b8d2",
+      "source_sha256": "95cbac117024a45b4e2d18926d5c72f66636e1afb641fde38f63629d2b45b8d2",
+      "note": "archived verbatim"
+    },
+    "build_novel_prompts.py": {
+      "sha256": "55898d4eb3212a39b26b2d34cd791d01834dbd35d0b374c230ee711bff6465ea",
+      "source_sha256": "7f205dbeeaeee9b87e5877fd05fcb085ff396005405156b60e628b35d4b903aa",
+      "note": "host paths replaced by environment inputs; arithmetic and request shape unchanged"
+    },
+    "novel_compare.py": {
+      "sha256": "34243b0258130cb34327ce3e31bfecd57829fc5db30e8a66dadd6710805306f0",
+      "source_sha256": "20e0cfca8a5cf3864ffa4a599873347bfcdb182eab9f674b25eca11e7e22696e",
+      "note": "host paths replaced by environment inputs; arithmetic and request shape unchanged"
+    }
+  },
+  "files_sha256": {
+    "README.md": "b452318eceb2ce7671a2e98eebd58dfcf04fbda308c2a5481cc4ee156984d830",
+    "logs/novel-fast-crash.server.log": "0904ff79b692848cf205dd3d6a319b74369f192c33d5fb6839e0f9233670815d",
+    "prompts/novel-prompts.json": "ed8930168a5daee46ebfe62a9d1f5ca63da8f1fe0471f7974d7823dd3ee14f7a",
+    "runs/bench2-4k128.json": "83d5d5fc92d20a7f1c950d5da74501a7139ff276c58784560deea2e9030cd9a5",
+    "runs/bench3-4k128.json": "8201fc307ff3de9e197c33ea338a9d35aa859dd7dafbec652ce6c22b57f8aa5b",
+    "runs/bench4-4k128.json": "aa23439699d809505ead1b88bc6b1f066a2b29aee0ef8a5518e95ef79d4613ad",
+    "runs/control-4k128.json": "026b30b1a1f9332ce0d2dc78c413b890b4974b25a9fcd82ec9c2e5c0cf9fd3a6",
+    "runs/novel-baseline.json": "e9b736f6610f35e76900d5ec979c020b43a95b1d3be21a370448ff127a766792",
+    "runs/novel-fast2.json": "0798ba29e3f793009ddf1ba0615294f9516358634da72bcd3fff531d3f107802",
+    "tool/build_novel_prompts.py": "55898d4eb3212a39b26b2d34cd791d01834dbd35d0b374c230ee711bff6465ea",
+    "tool/natural_client.py": "95cbac117024a45b4e2d18926d5c72f66636e1afb641fde38f63629d2b45b8d2",
+    "tool/novel_compare.py": "34243b0258130cb34327ce3e31bfecd57829fc5db30e8a66dadd6710805306f0"
+  }
+}

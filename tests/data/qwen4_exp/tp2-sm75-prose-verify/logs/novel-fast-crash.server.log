@@ -1,0 +1,110 @@
+Startup of the dense-reader configuration on a 4,093-token prose prompt.
+The request failed with HTTP 503 and both TP ranks exited; the terminal assertion
+is the reader shape check, not a transport error. Paths in frames are reduced to
+placeholders and the per-rank CPU binding lists are elided.
+
+[tp rank 1] [qwen4exp] rank N: device-to-CPU binding reported
+[tp rank 1] [qwen4exp] rank 1: thread pools capped at 22
+[tp rank 0] [qwen4exp] rank N: device-to-CPU binding reported
+[tp rank 0] [qwen4exp] rank 0: thread pools capped at 22
+[tp rank 0] [qwen4exp] W4A16 experts: 40/40 local layers resident (8.44 GiB), 9.72 GiB still free
+[tp rank 0] [Gloo] Rank 0 is connected to 1 peer ranks. Expected number of connected peer ranks is : 1[tp rank 1] [Gloo] Rank 1 is connected to 1 peer ranks. Expected number of connected peer ranks is : 1
+
+[tp rank 0] <python-site-packages>/torch/distributed/distributed_c10d.py:4876: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+[tp rank 0]   warnings.warn(  # warn only once
+[tp rank 0] [rank0]:[W1209 03:30:02.317460899 ProcessGroupNCCL.cpp:5072] Guessing device ID based on global rank. This can cause a hang if rank to GPU mapping is heterogeneous. You can specify device_id in init_process_group()
+[tp rank 1] POCKETLLM_RANK_READY rank=1
+[tp rank 0] POCKETLLM_RANK_READY rank=0
+[tp rank 0] Qwen4 token-iteration group failed
+[tp rank 0] Traceback (most recent call last):
+[tp rank 0]   File <staged-root>/pr-verify/source/relicllm/backends/qwen4_iteration.py", line 451, in _run
+[tp rank 0]     self._step(tick)
+[tp rank 0]   File <staged-root>/pr-verify/source/relicllm/backends/qwen4_iteration.py", line 392, in _step
+[tp rank 0]     tokens = iter(self._send_iteration(tick=tick.tick_id, spans=spans, sample_metrics=tick.tick_id % 64 == 1))
+[tp rank 0]                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[tp rank 0]   File <staged-root>/pr-verify/source/relicllm/backends/qwen4_iteration.py", line 346, in _send_iteration
+[tp rank 0]     tokens = self.rank.execute(message)
+[tp rank 0]              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+[tp rank 0]   File "<python-site-packages>/torch/utils/_contextlib.py", line 120, in decorate_context
+[tp rank 0]     return func(*args, **kwargs)
+[tp rank 0]            ^^^^^^^^^^^^^^^^^^^^^
+[tp rank 0]   File <staged-root>/pr-verify/source/relicllm/backends/qwen4_iteration.py", line 173, in execute
+[tp rank 0]     out = self._execute(message)
+[tp rank 0]           ^^^^^^^^^^^^^^^^^^^^^^
+[tp rank 0]   File <staged-root>/pr-verify/source/relicllm/backends/qwen4_iteration.py", line 225, in _execute
+[tp rank 0]     logits = self.model.forward_iteration(batches, caches, emitting)
+[tp rank 0]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[tp rank 0]   File <staged-root>/pr-verify/source/relicllm/models/qwen4_exp/model.py", line 819, in forward_iteration
+[tp rank 0]     hidden = layer.forward_iteration(hidden, spans, caches, histories, cos, sin, self.profiler,
+[tp rank 0]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[tp rank 0]   File <staged-root>/pr-verify/source/relicllm/models/qwen4_exp/model.py", line 600, in forward_iteration
+[tp rank 0]     partial = self.attn(
+[tp rank 0]               ^^^^^^^^^^
+[tp rank 0]   File <staged-root>/pr-verify/source/relicllm/models/qwen4_exp/attention.py", line 2004, in __call__
+[tp rank 0]     return self._forward_tiered_lane(hidden_states, cos, sin, cache, past_len)
+[tp rank 0]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[tp rank 0]   File "<python-site-packages>/torch/utils/_contextlib.py", line 120, in decorate_context
+[tp rank 0]     return func(*args, **kwargs)
+[tp rank 0]            ^^^^^^^^^^^^^^^^^^^^^
+[tp rank 0]   File <staged-root>/pr-verify/source/relicllm/models/qwen4_exp/attention.py", line 1846, in _forward_tiered_lane
+[tp rank 0]     paged_out = self._forward_paged_prefill(q[0], gate[0], cache, index_q[0], past_len)
+[tp rank 0]                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[tp rank 0]   File <staged-root>/pr-verify/source/relicllm/models/qwen4_exp/attention.py", line 1695, in _forward_paged_prefill
+[tp rank 0]     out = reader(
+[tp rank 0]           ^^^^^^^
+[tp rank 0]   File "<python-site-packages>/torch/utils/_contextlib.py", line 120, in decorate_context
+[tp rank 0]     return func(*args, **kwargs)
+[tp rank 0]            ^^^^^^^^^^^^^^^^^^^^^
+[tp rank 0]   File <staged-root>/pr-verify/core/relic_core/kernels/qsa_dense_reader_sm75.py", line 75, in dense
+[tp rank 0]     assert (rows in (64, 1984, 2048) and q.shape == (rows, 8, 256) and q.dtype == torch.float16
+[tp rank 0]             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[tp rank 0] AssertionError: the dense QSA reader is built for the measured Qwen4 TP2 prefill shapes only
+[tp rank 1] [rank1]: Traceback (most recent call last):
+[tp rank 1] [rank1]:   File "<frozen runpy>", line 198, in _run_module_as_main
+[tp rank 1] [rank1]:   File "<frozen runpy>", line 88, in _run_code
+[tp rank 1] [rank1]:   File <staged-root>/pr-verify/source/relicllm/__main__.py", line 3, in <module>
+[tp rank 1] [rank1]:     raise SystemExit(main())
+[tp rank 1] [rank1]:                      ^^^^^^
+[tp rank 1] [rank1]:   File <staged-root>/pr-verify/source/relicllm/cli/__init__.py", line 384, in main
+[tp rank 1] [rank1]:     backend.run_worker(on_ready=on_ready)
+[tp rank 1] [rank1]:   File <staged-root>/pr-verify/source/relicllm/backends/runtime_engine.py", line 217, in run_worker
+[tp rank 1] [rank1]:     self._run_worker_request(payload)
+[tp rank 1] [rank1]:   File <staged-root>/pr-verify/source/relicllm/backends/sharded.py", line 149, in _run_worker_request
+[tp rank 1] [rank1]:     self._run_payload(payload)
+[tp rank 1] [rank1]:   File <staged-root>/pr-verify/source/relicllm/backends/qwen4_exp_backend.py", line 1445, in _run_payload
+[tp rank 1] [rank1]:     self._iteration_rank.execute(payload["iteration"])
+[tp rank 1] [rank1]:   File "<python-site-packages>/torch/utils/_contextlib.py", line 120, in decorate_context
+[tp rank 1] [rank1]:     return func(*args, **kwargs)
+[tp rank 1] [rank1]:            ^^^^^^^^^^^^^^^^^^^^^
+[tp rank 1] [rank1]:   File <staged-root>/pr-verify/source/relicllm/backends/qwen4_iteration.py", line 173, in execute
+[tp rank 1] [rank1]:     out = self._execute(message)
+[tp rank 1] [rank1]:           ^^^^^^^^^^^^^^^^^^^^^^
+[tp rank 1] [rank1]:   File <staged-root>/pr-verify/source/relicllm/backends/qwen4_iteration.py", line 225, in _execute
+[tp rank 1] [rank1]:     logits = self.model.forward_iteration(batches, caches, emitting)
+[tp rank 1] [rank1]:              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[tp rank 1] [rank1]:   File <staged-root>/pr-verify/source/relicllm/models/qwen4_exp/model.py", line 819, in forward_iteration
+[tp rank 1] [rank1]:     hidden = layer.forward_iteration(hidden, spans, caches, histories, cos, sin, self.profiler,
+[tp rank 1] [rank1]:              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[tp rank 1] [rank1]:   File <staged-root>/pr-verify/source/relicllm/models/qwen4_exp/model.py", line 600, in forward_iteration
+[tp rank 1] [rank1]:     partial = self.attn(
+[tp rank 1] [rank1]:               ^^^^^^^^^^
+[tp rank 1] [rank1]:   File <staged-root>/pr-verify/source/relicllm/models/qwen4_exp/attention.py", line 2004, in __call__
+[tp rank 1] [rank1]:     return self._forward_tiered_lane(hidden_states, cos, sin, cache, past_len)
+[tp rank 1] [rank1]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[tp rank 1] [rank1]:   File "<python-site-packages>/torch/utils/_contextlib.py", line 120, in decorate_context
+[tp rank 1] [rank1]:     return func(*args, **kwargs)
+[tp rank 1] [rank1]:            ^^^^^^^^^^^^^^^^^^^^^
+[tp rank 1] [rank1]:   File <staged-root>/pr-verify/source/relicllm/models/qwen4_exp/attention.py", line 1846, in _forward_tiered_lane
+[tp rank 1] [rank1]:     paged_out = self._forward_paged_prefill(q[0], gate[0], cache, index_q[0], past_len)
+[tp rank 1] [rank1]:                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[tp rank 1] [rank1]:   File <staged-root>/pr-verify/source/relicllm/models/qwen4_exp/attention.py", line 1695, in _forward_paged_prefill
+[tp rank 1] [rank1]:     out = reader(
+[tp rank 1] [rank1]:           ^^^^^^^
+[tp rank 1] [rank1]:   File "<python-site-packages>/torch/utils/_contextlib.py", line 120, in decorate_context
+[tp rank 1] [rank1]:     return func(*args, **kwargs)
+[tp rank 1] [rank1]:            ^^^^^^^^^^^^^^^^^^^^^
+[tp rank 1] [rank1]:   File <staged-root>/pr-verify/core/relic_core/kernels/qsa_dense_reader_sm75.py", line 75, in dense
+[tp rank 1] [rank1]:     assert (rows in (64, 1984, 2048) and q.shape == (rows, 8, 256) and q.dtype == torch.float16
+[tp rank 1] [rank1]:             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[tp rank 1] [rank1]: AssertionError: the dense QSA reader is built for the measured Qwen4 TP2 prefill shapes only
+[tp rank 0] NCCL version 2.27.5+cuda12.9

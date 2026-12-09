@@ -1,0 +1,1796 @@
+{
+  "schema": "qwen4-tp2-sm75-prefill-trace-v1",
+  "run_id": "ours-2048.dgprkzYM",
+  "nsight_version": "2025.3.2.474",
+  "export_utc": "2026-12-08T00:19:46Z",
+  "untraced": [
+    {
+      "ttft_s": 1.3463645000010729,
+      "wall_s": 1.3463645000010729,
+      "decode_s": 0,
+      "decode_tokens": 0,
+      "prompt_tokens": 4096,
+      "cached_tokens": 0,
+      "output_ids": [],
+      "output_text": " ",
+      "prompt_sha256": "9a635689f06a74859d9d1390561c8f624d1f6efea820bcac27e05e46b0044fa3"
+    },
+    {
+      "ttft_s": 1.3495875359512866,
+      "wall_s": 1.3495875359512866,
+      "decode_s": 0,
+      "decode_tokens": 0,
+      "prompt_tokens": 4096,
+      "cached_tokens": 0,
+      "output_ids": [],
+      "output_text": " ",
+      "prompt_sha256": "49d49d050489638b3ddb3b2e81c0c032f61209d840085dc24353b1e4d603b76e"
+    },
+    {
+      "ttft_s": 1.35001048410777,
+      "wall_s": 1.35001048410777,
+      "decode_s": 0,
+      "decode_tokens": 0,
+      "prompt_tokens": 4096,
+      "cached_tokens": 0,
+      "output_ids": [],
+      "output_text": "\ufffd",
+      "prompt_sha256": "320f53d5157eac6d0a8ebf8f067d94cdaff92e60661d44d6816d4efcd85859c7"
+    },
+    {
+      "ttft_s": 1.3797717300476506,
+      "wall_s": 1.3797717300476506,
+      "decode_s": 0,
+      "decode_tokens": 0,
+      "prompt_tokens": 4096,
+      "cached_tokens": 0,
+      "output_ids": [],
+      "output_text": " ",
+      "prompt_sha256": "796a325c379f6e9dcf8cb8beca0f2f009908fea0e981d629d5394842102c6e04"
+    },
+    {
+      "ttft_s": 1.419700299971737,
+      "wall_s": 1.419700299971737,
+      "decode_s": 0,
+      "decode_tokens": 0,
+      "prompt_tokens": 4096,
+      "cached_tokens": 0,
+      "output_ids": [],
+      "output_text": " ",
+      "prompt_sha256": "5ee72c6d398973b77500e2cf70c7af5dcc0823b0538f86a5bf663db52a0b38b6"
+    }
+  ],
+  "traced": {
+    "ttft_s": 1.4292993269627914,
+    "wall_s": 1.4292993269627914,
+    "decode_s": 0,
+    "decode_tokens": 0,
+    "prompt_tokens": 4096,
+    "cached_tokens": 0,
+    "output_ids": [],
+    "output_text": " ",
+    "prompt_sha256": "58cf49b49138d9a901f5af61e65f3b66fda0df4d14a94dfb82be232170f6c99c"
+  },
+  "paired_collectives": {
+    "ncclDevKernel_AllReduce_Sum_f16_RING_LL": {
+      "matched_pairs": 240,
+      "unmatched_pairs": 0,
+      "overlap_ns": 37318098,
+      "before_peer_gpu_start_ns_by_device": [
+        50830389,
+        11509013
+      ],
+      "largest": {
+        "step": "q4:step:64:past=2048",
+        "layer": "q4:layer:15",
+        "phase": "q4:reduce:attn_reduce",
+        "ordinal": 1,
+        "max_duration_ns": 1543950,
+        "per_device": [
+          {
+            "start_ns": 1734828766,
+            "end_ns": 1736372716,
+            "api_start_ns": 1730715039,
+            "api_end_ns": 1730725214,
+            "grid": [
+              4,
+              1,
+              1
+            ]
+          },
+          {
+            "start_ns": 1736354254,
+            "end_ns": 1736374989,
+            "api_start_ns": 1732261289,
+            "api_end_ns": 1732272048,
+            "grid": [
+              4,
+              1,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    "ncclDevKernel_AllReduce_Sum_u8_RING_LL": {
+      "matched_pairs": 3,
+      "unmatched_pairs": 0,
+      "overlap_ns": 273983,
+      "before_peer_gpu_start_ns_by_device": [
+        253190,
+        4853
+      ],
+      "largest": {
+        "step": "q4:step:64:past=2048",
+        "layer": "q4:layer:1",
+        "phase": null,
+        "ordinal": 1,
+        "max_duration_ns": 246045,
+        "per_device": [
+          {
+            "start_ns": 1666614690,
+            "end_ns": 1666860735,
+            "api_start_ns": 1666603112,
+            "api_end_ns": 1666614885,
+            "grid": [
+              4,
+              1,
+              1
+            ]
+          },
+          {
+            "start_ns": 1666847995,
+            "end_ns": 1666862459,
+            "api_start_ns": 1666836368,
+            "api_end_ns": 1666848396,
+            "grid": [
+              4,
+              1,
+              1
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "report_version": 1,
+  "export_schema_version": "3.20.3",
+  "nvtx": {
+    "usable_range_count": 2186,
+    "ranges_by_phase": {
+      "step": 6,
+      "model": 6,
+      "layer": 240,
+      "hc": 486,
+      "attention_gdn": 180,
+      "reduce": 480,
+      "router": 240,
+      "moe": 240,
+      "shared_expert": 240,
+      "ple": 6,
+      "attention_qsa": 60,
+      "head": 2
+    },
+    "ignored_q4_ranges": {},
+    "unknown_phase_names": {}
+  },
+  "devices": [
+    {
+      "device_id": 0,
+      "processes": [
+        {
+          "pid": 675831,
+          "global_pid": "0x10a4ff7000000"
+        }
+      ],
+      "start_ns": 1103377867,
+      "end_ns": 2519626859,
+      "wall_span_ns": 1416248992,
+      "union_active_ns": 1335753453,
+      "idle_gap_ns": 80495539,
+      "kernels": {
+        "count": 6134,
+        "sum_ns": 1332669546
+      },
+      "memcpy": {
+        "count": 210,
+        "sum_ns": 2853060,
+        "bytes": 695243840,
+        "by_direction": {
+          "H2D": {
+            "count": 7,
+            "sum_ns": 10496,
+            "bytes": 65592
+          },
+          "D2H": {
+            "count": 1,
+            "sum_ns": 1088,
+            "bytes": 8
+          },
+          "D2D": {
+            "count": 202,
+            "sum_ns": 2841476,
+            "bytes": 695178240
+          }
+        }
+      },
+      "memset": {
+        "count": 403,
+        "sum_ns": 342077,
+        "bytes": 46340
+      },
+      "phases": {
+        "step": {
+          "count": 68,
+          "sum_ns": 151486,
+          "kernel": {
+            "count": 64,
+            "sum_ns": 147518
+          },
+          "memcpy": {
+            "count": 3,
+            "sum_ns": 3392,
+            "bytes": 496648
+          },
+          "memset": {
+            "count": 1,
+            "sum_ns": 576,
+            "bytes": 4
+          }
+        },
+        "model": {
+          "count": 39,
+          "sum_ns": 5385764,
+          "kernel": {
+            "count": 31,
+            "sum_ns": 5374660
+          },
+          "memcpy": {
+            "count": 6,
+            "sum_ns": 9920,
+            "bytes": 65584
+          },
+          "memset": {
+            "count": 2,
+            "sum_ns": 1184,
+            "bytes": 256
+          }
+        },
+        "layer": {
+          "count": 120,
+          "sum_ns": 3932651,
+          "kernel": {
+            "count": 120,
+            "sum_ns": 3932651
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "attention_gdn": {
+          "count": 1020,
+          "sum_ns": 270687748,
+          "kernel": {
+            "count": 930,
+            "sum_ns": 268623318
+          },
+          "memcpy": {
+            "count": 90,
+            "sum_ns": 2064430,
+            "bytes": 503316480
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "attention_qsa": {
+          "count": 1390,
+          "sum_ns": 609347097,
+          "kernel": {
+            "count": 1280,
+            "sum_ns": 608572355
+          },
+          "memcpy": {
+            "count": 110,
+            "sum_ns": 774742,
+            "bytes": 191365120
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "hc": {
+          "count": 1443,
+          "sum_ns": 130875384,
+          "kernel": {
+            "count": 1283,
+            "sum_ns": 130748505
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 160,
+            "sum_ns": 126879,
+            "bytes": 15360
+          }
+        },
+        "ple": {
+          "count": 24,
+          "sum_ns": 5754559,
+          "kernel": {
+            "count": 24,
+            "sum_ns": 5754559
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "shared_expert": {
+          "count": 1200,
+          "sum_ns": 18396058,
+          "kernel": {
+            "count": 1040,
+            "sum_ns": 18255163
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 160,
+            "sum_ns": 140895,
+            "bytes": 20480
+          }
+        },
+        "router": {
+          "count": 360,
+          "sum_ns": 5879265,
+          "kernel": {
+            "count": 280,
+            "sum_ns": 5806722
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 80,
+            "sum_ns": 72543,
+            "bytes": 10240
+          }
+        },
+        "moe": {
+          "count": 840,
+          "sum_ns": 194417533,
+          "kernel": {
+            "count": 840,
+            "sum_ns": 194417533
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "reduce": {
+          "count": 240,
+          "sum_ns": 90158684,
+          "kernel": {
+            "count": 240,
+            "sum_ns": 90158684
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "head": {
+          "count": 3,
+          "sum_ns": 878454,
+          "kernel": {
+            "count": 2,
+            "sum_ns": 877878
+          },
+          "memcpy": {
+            "count": 1,
+            "sum_ns": 576,
+            "bytes": 8
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "other": {
+          "count": 0,
+          "sum_ns": 0,
+          "kernel": {
+            "count": 0,
+            "sum_ns": 0
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "unattributed": {
+          "count": 0,
+          "sum_ns": 0,
+          "kernel": {
+            "count": 0,
+            "sum_ns": 0
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        }
+      },
+      "attribution": {
+        "attributed": 6747
+      },
+      "top_kernels": [
+        {
+          "symbol": "_qsa_sparse_paged_gqa_splitk_kernel",
+          "symbol_source": "mangled",
+          "count": 30,
+          "sum_ns": 562439344
+        },
+        {
+          "symbol": "_ZN47_GLOBAL__N__624f5c1d_14_gdn_forward_cu_db3aa73418gdn_forward_kernelIN3c104HalfEffLi128ELi4ELi16EEEvPKT_S5_S5_PKT0_S8_PKT1_PS3_PS9_iiiillllllllllllllllllllllfPKii",
+          "symbol_source": "mangled",
+          "count": 90,
+          "sum_ns": 174373701
+        },
+        {
+          "symbol": "_ZN16marlin_moe_wna166MarlinILl1125899906910725ELl562949953487106ELl1125899906910725ELl2814749767172868ELi256ELi4ELi16ELi4ELb0ELi2ELi1ELb0EEEvPK4int4S3_PS1_S4_S3_S3_PKfS3_PKiS8_S8_S6_ibiiiPibbb",
+          "symbol_source": "mangled",
+          "count": 160,
+          "sum_ns": 171076041
+        },
+        {
+          "symbol": "turing_fp16_s1688gemm_fp16_256x128_ldg8_f2f_tn",
+          "symbol_source": "mangled",
+          "count": 162,
+          "sum_ns": 100886528
+        },
+        {
+          "symbol": "_Z39ncclDevKernel_AllReduce_Sum_f16_RING_LL24ncclDevKernelArgsStorageILm4096EE",
+          "symbol_source": "mangled",
+          "count": 240,
+          "sum_ns": 90158684
+        },
+        {
+          "symbol": "turing_fp16_s1688gemm_fp16_128x256_ldg8_f2f_stages_32x1_tn",
+          "symbol_source": "mangled",
+          "count": 160,
+          "sum_ns": 42319584
+        },
+        {
+          "symbol": "_hc_combine_norm_kernel",
+          "symbol_source": "mangled",
+          "count": 237,
+          "sum_ns": 33475102
+        },
+        {
+          "symbol": "turing_fp16_s1688gemm_fp16_128x128_ldg8_f2f_tn",
+          "symbol_source": "mangled",
+          "count": 242,
+          "sum_ns": 31419365
+        }
+      ],
+      "detail": {
+        "worker_steps": [
+          {
+            "tokens": 2048,
+            "label": "q4:step:2048:past=0",
+            "start_ns": 1103180934,
+            "end_ns": 1659781115,
+            "phase_cpu": {
+              "hc": {
+                "range_count": 81,
+                "union_ns": 52226878
+              },
+              "attention_gdn": {
+                "range_count": 30,
+                "union_ns": 40554768
+              },
+              "reduce": {
+                "range_count": 80,
+                "union_ns": 11708699
+              },
+              "router": {
+                "range_count": 40,
+                "union_ns": 6255311
+              },
+              "moe": {
+                "range_count": 40,
+                "union_ns": 93660680
+              },
+              "ple": {
+                "range_count": 1,
+                "union_ns": 782231
+              },
+              "attention_qsa": {
+                "range_count": 10,
+                "union_ns": 55340939
+              }
+            },
+            "gpu_kernels": {
+              "total": {
+                "count": 1980,
+                "sum_ns": 550031583
+              }
+            },
+            "gpu_phase_kernels": {
+              "step": {
+                "count": 61,
+                "sum_ns": 109630
+              },
+              "model": {
+                "count": 10,
+                "sum_ns": 2558050
+              },
+              "hc": {
+                "count": 401,
+                "sum_ns": 65686515
+              },
+              "attention_gdn": {
+                "count": 270,
+                "sum_ns": 138707832
+              },
+              "reduce": {
+                "count": 80,
+                "sum_ns": 21724972
+              },
+              "router": {
+                "count": 80,
+                "sum_ns": 2671620
+              },
+              "moe": {
+                "count": 280,
+                "sum_ns": 100294411
+              },
+              "shared_expert": {
+                "count": 320,
+                "sum_ns": 8723520
+              },
+              "layer": {
+                "count": 40,
+                "sum_ns": 1972519
+              },
+              "ple": {
+                "count": 8,
+                "sum_ns": 3094141
+              },
+              "attention_qsa": {
+                "count": 430,
+                "sum_ns": 204488373
+              }
+            },
+            "kernel_symbols": {
+              "gdn_forward_kernel": {
+                "count": 30,
+                "sum_ns": 91005528
+              },
+              "Marlin": {
+                "count": 80,
+                "sum_ns": 91733811
+              },
+              "_qsa_mqa_paged_prefill_kernel": {
+                "count": 10,
+                "sum_ns": 4008693
+              },
+              "_qsa_sparse_paged_gqa_splitk_kernel": {
+                "count": 10,
+                "sum_ns": 185811241
+              }
+            }
+          },
+          {
+            "tokens": 64,
+            "label": "q4:step:64:past=2048",
+            "start_ns": 1661299036,
+            "end_ns": 1845612445,
+            "phase_cpu": {
+              "hc": {
+                "range_count": 81,
+                "union_ns": 41214902
+              },
+              "attention_gdn": {
+                "range_count": 30,
+                "union_ns": 32343460
+              },
+              "reduce": {
+                "range_count": 80,
+                "union_ns": 10425744
+              },
+              "router": {
+                "range_count": 40,
+                "union_ns": 5890666
+              },
+              "moe": {
+                "range_count": 40,
+                "union_ns": 43126081
+              },
+              "ple": {
+                "range_count": 1,
+                "union_ns": 736683
+              },
+              "attention_qsa": {
+                "range_count": 10,
+                "union_ns": 23808544
+              }
+            },
+            "gpu_kernels": {
+              "total": {
+                "count": 2200,
+                "sum_ns": 114225266
+              }
+            },
+            "gpu_phase_kernels": {
+              "model": {
+                "count": 11,
+                "sum_ns": 98111
+              },
+              "hc": {
+                "count": 481,
+                "sum_ns": 3914045
+              },
+              "attention_gdn": {
+                "count": 360,
+                "sum_ns": 5471971
+              },
+              "reduce": {
+                "count": 80,
+                "sum_ns": 48415279
+              },
+              "router": {
+                "count": 120,
+                "sum_ns": 730935
+              },
+              "moe": {
+                "count": 280,
+                "sum_ns": 6661014
+              },
+              "shared_expert": {
+                "count": 400,
+                "sum_ns": 1570834
+              },
+              "layer": {
+                "count": 40,
+                "sum_ns": 62909
+              },
+              "ple": {
+                "count": 8,
+                "sum_ns": 368284
+              },
+              "attention_qsa": {
+                "count": 420,
+                "sum_ns": 46931884
+              }
+            },
+            "kernel_symbols": {
+              "gdn_forward_kernel": {
+                "count": 30,
+                "sum_ns": 2053833
+              },
+              "Marlin": {
+                "count": 80,
+                "sum_ns": 6153882
+              },
+              "_qsa_mqa_paged_prefill_kernel": {
+                "count": 10,
+                "sum_ns": 486970
+              },
+              "_qsa_sparse_paged_gqa_splitk_kernel": {
+                "count": 10,
+                "sum_ns": 44635429
+              }
+            }
+          },
+          {
+            "tokens": 1984,
+            "label": "q4:step:1984:past=2112",
+            "start_ns": 1847105587,
+            "end_ns": 2519649918,
+            "phase_cpu": {
+              "hc": {
+                "range_count": 81,
+                "union_ns": 142310024
+              },
+              "attention_gdn": {
+                "range_count": 30,
+                "union_ns": 32736832
+              },
+              "reduce": {
+                "range_count": 80,
+                "union_ns": 10393984
+              },
+              "router": {
+                "range_count": 40,
+                "union_ns": 23959439
+              },
+              "moe": {
+                "range_count": 40,
+                "union_ns": 62004358
+              },
+              "ple": {
+                "range_count": 1,
+                "union_ns": 687360
+              },
+              "attention_qsa": {
+                "range_count": 10,
+                "union_ns": 49053831
+              }
+            },
+            "gpu_kernels": {
+              "total": {
+                "count": 1954,
+                "sum_ns": 668412697
+              }
+            },
+            "gpu_phase_kernels": {
+              "model": {
+                "count": 10,
+                "sum_ns": 2718499
+              },
+              "hc": {
+                "count": 401,
+                "sum_ns": 61147945
+              },
+              "attention_gdn": {
+                "count": 300,
+                "sum_ns": 124443515
+              },
+              "reduce": {
+                "count": 80,
+                "sum_ns": 20018433
+              },
+              "router": {
+                "count": 80,
+                "sum_ns": 2404167
+              },
+              "moe": {
+                "count": 280,
+                "sum_ns": 87462108
+              },
+              "shared_expert": {
+                "count": 320,
+                "sum_ns": 7960809
+              },
+              "layer": {
+                "count": 40,
+                "sum_ns": 1897223
+              },
+              "ple": {
+                "count": 8,
+                "sum_ns": 2292134
+              },
+              "attention_qsa": {
+                "count": 430,
+                "sum_ns": 357152098
+              },
+              "head": {
+                "count": 2,
+                "sum_ns": 877878
+              },
+              "step": {
+                "count": 3,
+                "sum_ns": 37888
+              }
+            },
+            "kernel_symbols": {
+              "gdn_forward_kernel": {
+                "count": 30,
+                "sum_ns": 81314340
+              },
+              "Marlin": {
+                "count": 80,
+                "sum_ns": 79342230
+              },
+              "_qsa_mqa_paged_prefill_kernel": {
+                "count": 10,
+                "sum_ns": 10006671
+              },
+              "_qsa_sparse_paged_gqa_splitk_kernel": {
+                "count": 10,
+                "sum_ns": 331992674
+              }
+            }
+          }
+        ],
+        "model_spans": [
+          {
+            "tokens": 2048,
+            "start_ns": 1105685584,
+            "end_ns": 1420623115
+          },
+          {
+            "tokens": 64,
+            "start_ns": 1661352064,
+            "end_ns": 1843150237
+          },
+          {
+            "tokens": 1984,
+            "start_ns": 1847317453,
+            "end_ns": 2518759193
+          }
+        ],
+        "qsa_nvtx": {
+          "inclusive_host_ranges": {
+            "count": 30,
+            "sum_ns": 128203314
+          }
+        },
+        "qsa_cuda_cpu_api": {
+          "cudaEventQuery_v3020": {
+            "count": 96,
+            "sum_ns": 181967
+          },
+          "cudaLaunchKernel_v7000": {
+            "count": 1150,
+            "sum_ns": 54777500
+          },
+          "cuLaunchKernelEx": {
+            "count": 130,
+            "sum_ns": 8885291
+          },
+          "cudaMemcpyAsync_v3020": {
+            "count": 110,
+            "sum_ns": 2649384
+          }
+        },
+        "qsa_gpu_memcpy_by_cupti_kind": {
+          "8": {
+            "count": 110,
+            "sum_ns": 774742,
+            "bytes": 191365120
+          }
+        },
+        "qsa_d2h_by_transfer_size": {},
+        "qsa_paged_gqa_kernel": {
+          "_qsa_sparse_paged_gqa_splitk_kernel": {
+            "count": 30,
+            "sum_ns": 562439344
+          }
+        },
+        "gdn_recurrent_kernel": {
+          "gdn_forward_kernel": {
+            "count": 90,
+            "sum_ns": 174373701
+          }
+        },
+        "moe_kernels_by_scope": {
+          "q4:moe": {
+            "count": 840,
+            "sum_ns": 194417533
+          }
+        },
+        "moe_marlin_kernels": {
+          "Marlin": {
+            "count": 240,
+            "sum_ns": 177229923
+          }
+        },
+        "collective_kernels": {
+          "ncclDevKernel_AllReduce_Sum_f16_RING_LL": {
+            "count": 240,
+            "sum_ns": 90158684
+          },
+          "ncclDevKernel_AllReduce_Sum_u8_RING_LL": {
+            "count": 3,
+            "sum_ns": 536665
+          }
+        },
+        "phase_cpu": {
+          "hc": {
+            "range_count": 243,
+            "union_ns": 235751804
+          },
+          "attention_gdn": {
+            "range_count": 90,
+            "union_ns": 105635060
+          },
+          "reduce": {
+            "range_count": 240,
+            "union_ns": 32528427
+          },
+          "router": {
+            "range_count": 120,
+            "union_ns": 36105416
+          },
+          "moe": {
+            "range_count": 120,
+            "union_ns": 198791119
+          },
+          "ple": {
+            "range_count": 3,
+            "union_ns": 2206274
+          },
+          "attention_qsa": {
+            "range_count": 30,
+            "union_ns": 128203314
+          }
+        },
+        "ple_host_ranges": [
+          {
+            "start_ns": 1112536037,
+            "end_ns": 1113318268
+          },
+          {
+            "start_ns": 1666479040,
+            "end_ns": 1667215723
+          },
+          {
+            "start_ns": 1852505854,
+            "end_ns": 1853193214
+          }
+        ],
+        "qsa_cuda_cpu_api_union_ns": 66494142,
+        "positive_step_cpu_union_ns": 1413457921,
+        "prefill_model_cpu_union_ns": 1168177444
+      }
+    },
+    {
+      "device_id": 1,
+      "processes": [
+        {
+          "pid": 675834,
+          "global_pid": "0x10a4ffa000000"
+        }
+      ],
+      "start_ns": 1103706707,
+      "end_ns": 2519619336,
+      "wall_span_ns": 1415912629,
+      "union_active_ns": 1288689130,
+      "idle_gap_ns": 127223499,
+      "kernels": {
+        "count": 6134,
+        "sum_ns": 1285628689
+      },
+      "memcpy": {
+        "count": 210,
+        "sum_ns": 2790589,
+        "bytes": 695243840,
+        "by_direction": {
+          "H2D": {
+            "count": 7,
+            "sum_ns": 9920,
+            "bytes": 65592
+          },
+          "D2H": {
+            "count": 1,
+            "sum_ns": 1152,
+            "bytes": 8
+          },
+          "D2D": {
+            "count": 202,
+            "sum_ns": 2779517,
+            "bytes": 695178240
+          }
+        }
+      },
+      "memset": {
+        "count": 403,
+        "sum_ns": 330108,
+        "bytes": 46340
+      },
+      "phases": {
+        "step": {
+          "count": 68,
+          "sum_ns": 156286,
+          "kernel": {
+            "count": 64,
+            "sum_ns": 152254
+          },
+          "memcpy": {
+            "count": 3,
+            "sum_ns": 3456,
+            "bytes": 496648
+          },
+          "memset": {
+            "count": 1,
+            "sum_ns": 576,
+            "bytes": 4
+          }
+        },
+        "model": {
+          "count": 39,
+          "sum_ns": 5369894,
+          "kernel": {
+            "count": 31,
+            "sum_ns": 5359366
+          },
+          "memcpy": {
+            "count": 6,
+            "sum_ns": 9344,
+            "bytes": 65584
+          },
+          "memset": {
+            "count": 2,
+            "sum_ns": 1184,
+            "bytes": 256
+          }
+        },
+        "layer": {
+          "count": 120,
+          "sum_ns": 3856118,
+          "kernel": {
+            "count": 120,
+            "sum_ns": 3856118
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "attention_gdn": {
+          "count": 1020,
+          "sum_ns": 268803885,
+          "kernel": {
+            "count": 930,
+            "sum_ns": 266810950
+          },
+          "memcpy": {
+            "count": 90,
+            "sum_ns": 1992935,
+            "bytes": 503316480
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "attention_qsa": {
+          "count": 1390,
+          "sum_ns": 605100467,
+          "kernel": {
+            "count": 1280,
+            "sum_ns": 604316189
+          },
+          "memcpy": {
+            "count": 110,
+            "sum_ns": 784278,
+            "bytes": 191365120
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "hc": {
+          "count": 1443,
+          "sum_ns": 131114878,
+          "kernel": {
+            "count": 1283,
+            "sum_ns": 130988352
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 160,
+            "sum_ns": 126526,
+            "bytes": 15360
+          }
+        },
+        "ple": {
+          "count": 24,
+          "sum_ns": 5524515,
+          "kernel": {
+            "count": 24,
+            "sum_ns": 5524515
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "shared_expert": {
+          "count": 1200,
+          "sum_ns": 18364976,
+          "kernel": {
+            "count": 1040,
+            "sum_ns": 18225426
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 160,
+            "sum_ns": 139550,
+            "bytes": 20480
+          }
+        },
+        "router": {
+          "count": 360,
+          "sum_ns": 5870392,
+          "kernel": {
+            "count": 280,
+            "sum_ns": 5808120
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 80,
+            "sum_ns": 62272,
+            "bytes": 10240
+          }
+        },
+        "moe": {
+          "count": 840,
+          "sum_ns": 193906339,
+          "kernel": {
+            "count": 840,
+            "sum_ns": 193906339
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "reduce": {
+          "count": 240,
+          "sum_ns": 49803886,
+          "kernel": {
+            "count": 240,
+            "sum_ns": 49803886
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "head": {
+          "count": 3,
+          "sum_ns": 877750,
+          "kernel": {
+            "count": 2,
+            "sum_ns": 877174
+          },
+          "memcpy": {
+            "count": 1,
+            "sum_ns": 576,
+            "bytes": 8
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "other": {
+          "count": 0,
+          "sum_ns": 0,
+          "kernel": {
+            "count": 0,
+            "sum_ns": 0
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        },
+        "unattributed": {
+          "count": 0,
+          "sum_ns": 0,
+          "kernel": {
+            "count": 0,
+            "sum_ns": 0
+          },
+          "memcpy": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          },
+          "memset": {
+            "count": 0,
+            "sum_ns": 0,
+            "bytes": 0
+          }
+        }
+      },
+      "attribution": {
+        "attributed": 6747
+      },
+      "top_kernels": [
+        {
+          "symbol": "_qsa_sparse_paged_gqa_splitk_kernel",
+          "symbol_source": "mangled",
+          "count": 30,
+          "sum_ns": 558406873
+        },
+        {
+          "symbol": "_ZN47_GLOBAL__N__624f5c1d_14_gdn_forward_cu_db3aa73418gdn_forward_kernelIN3c104HalfEffLi128ELi4ELi16EEEvPKT_S5_S5_PKT0_S8_PKT1_PS3_PS9_iiiillllllllllllllllllllllfPKii",
+          "symbol_source": "mangled",
+          "count": 90,
+          "sum_ns": 173337472
+        },
+        {
+          "symbol": "_ZN16marlin_moe_wna166MarlinILl1125899906910725ELl562949953487106ELl1125899906910725ELl2814749767172868ELi256ELi4ELi16ELi4ELb0ELi2ELi1ELb0EEEvPK4int4S3_PS1_S4_S3_S3_PKfS3_PKiS8_S8_S6_ibiiiPibbb",
+          "symbol_source": "mangled",
+          "count": 160,
+          "sum_ns": 170535656
+        },
+        {
+          "symbol": "turing_fp16_s1688gemm_fp16_256x128_ldg8_f2f_tn",
+          "symbol_source": "mangled",
+          "count": 162,
+          "sum_ns": 99997525
+        },
+        {
+          "symbol": "_Z39ncclDevKernel_AllReduce_Sum_f16_RING_LL24ncclDevKernelArgsStorageILm4096EE",
+          "symbol_source": "mangled",
+          "count": 240,
+          "sum_ns": 49803886
+        },
+        {
+          "symbol": "turing_fp16_s1688gemm_fp16_128x256_ldg8_f2f_stages_32x1_tn",
+          "symbol_source": "mangled",
+          "count": 160,
+          "sum_ns": 42087850
+        },
+        {
+          "symbol": "_hc_combine_norm_kernel",
+          "symbol_source": "mangled",
+          "count": 237,
+          "sum_ns": 33548861
+        },
+        {
+          "symbol": "turing_fp16_s1688gemm_fp16_128x128_ldg8_f2f_tn",
+          "symbol_source": "mangled",
+          "count": 242,
+          "sum_ns": 31296355
+        }
+      ],
+      "detail": {
+        "worker_steps": [
+          {
+            "tokens": 2048,
+            "label": "q4:step:2048:past=0",
+            "start_ns": 1103572571,
+            "end_ns": 1659776857,
+            "phase_cpu": {
+              "hc": {
+                "range_count": 81,
+                "union_ns": 52838015
+              },
+              "attention_gdn": {
+                "range_count": 30,
+                "union_ns": 40341911
+              },
+              "reduce": {
+                "range_count": 80,
+                "union_ns": 11268037
+              },
+              "router": {
+                "range_count": 40,
+                "union_ns": 6348248
+              },
+              "moe": {
+                "range_count": 40,
+                "union_ns": 92400340
+              },
+              "ple": {
+                "range_count": 1,
+                "union_ns": 793192
+              },
+              "attention_qsa": {
+                "range_count": 10,
+                "union_ns": 55559268
+              }
+            },
+            "gpu_kernels": {
+              "total": {
+                "count": 1980,
+                "sum_ns": 549570590
+              }
+            },
+            "gpu_phase_kernels": {
+              "step": {
+                "count": 61,
+                "sum_ns": 113759
+              },
+              "model": {
+                "count": 10,
+                "sum_ns": 2541508
+              },
+              "hc": {
+                "count": 401,
+                "sum_ns": 66011926
+              },
+              "attention_gdn": {
+                "count": 270,
+                "sum_ns": 137141593
+              },
+              "reduce": {
+                "count": 80,
+                "sum_ns": 24061204
+              },
+              "router": {
+                "count": 80,
+                "sum_ns": 2673278
+              },
+              "moe": {
+                "count": 280,
+                "sum_ns": 100033922
+              },
+              "shared_expert": {
+                "count": 320,
+                "sum_ns": 8723038
+              },
+              "layer": {
+                "count": 40,
+                "sum_ns": 1928620
+              },
+              "ple": {
+                "count": 8,
+                "sum_ns": 3100094
+              },
+              "attention_qsa": {
+                "count": 430,
+                "sum_ns": 203241648
+              }
+            },
+            "kernel_symbols": {
+              "gdn_forward_kernel": {
+                "count": 30,
+                "sum_ns": 90097677
+              },
+              "Marlin": {
+                "count": 80,
+                "sum_ns": 91462460
+              },
+              "_qsa_mqa_paged_prefill_kernel": {
+                "count": 10,
+                "sum_ns": 3991860
+              },
+              "_qsa_sparse_paged_gqa_splitk_kernel": {
+                "count": 10,
+                "sum_ns": 184633670
+              }
+            }
+          },
+          {
+            "tokens": 64,
+            "label": "q4:step:64:past=2048",
+            "start_ns": 1661565089,
+            "end_ns": 1845614005,
+            "phase_cpu": {
+              "hc": {
+                "range_count": 81,
+                "union_ns": 42378483
+              },
+              "attention_gdn": {
+                "range_count": 30,
+                "union_ns": 32830970
+              },
+              "reduce": {
+                "range_count": 80,
+                "union_ns": 10164216
+              },
+              "router": {
+                "range_count": 40,
+                "union_ns": 6020951
+              },
+              "moe": {
+                "range_count": 40,
+                "union_ns": 40739255
+              },
+              "ple": {
+                "range_count": 1,
+                "union_ns": 750886
+              },
+              "attention_qsa": {
+                "range_count": 10,
+                "union_ns": 24559128
+              }
+            },
+            "gpu_kernels": {
+              "total": {
+                "count": 2200,
+                "sum_ns": 67808618
+              }
+            },
+            "gpu_phase_kernels": {
+              "model": {
+                "count": 11,
+                "sum_ns": 98175
+              },
+              "hc": {
+                "count": 481,
+                "sum_ns": 3909848
+              },
+              "attention_gdn": {
+                "count": 360,
+                "sum_ns": 5466307
+              },
+              "reduce": {
+                "count": 80,
+                "sum_ns": 2902649
+              },
+              "router": {
+                "count": 120,
+                "sum_ns": 733689
+              },
+              "moe": {
+                "count": 280,
+                "sum_ns": 6672245
+              },
+              "shared_expert": {
+                "count": 400,
+                "sum_ns": 1573005
+              },
+              "layer": {
+                "count": 40,
+                "sum_ns": 62367
+              },
+              "ple": {
+                "count": 8,
+                "sum_ns": 135679
+              },
+              "attention_qsa": {
+                "count": 420,
+                "sum_ns": 46254654
+              }
+            },
+            "kernel_symbols": {
+              "gdn_forward_kernel": {
+                "count": 30,
+                "sum_ns": 2056772
+              },
+              "Marlin": {
+                "count": 80,
+                "sum_ns": 6162265
+              },
+              "_qsa_mqa_paged_prefill_kernel": {
+                "count": 10,
+                "sum_ns": 484444
+              },
+              "_qsa_sparse_paged_gqa_splitk_kernel": {
+                "count": 10,
+                "sum_ns": 43950577
+              }
+            }
+          },
+          {
+            "tokens": 1984,
+            "label": "q4:step:1984:past=2112",
+            "start_ns": 1847341526,
+            "end_ns": 2519643252,
+            "phase_cpu": {
+              "hc": {
+                "range_count": 81,
+                "union_ns": 152747330
+              },
+              "attention_gdn": {
+                "range_count": 30,
+                "union_ns": 33402628
+              },
+              "reduce": {
+                "range_count": 80,
+                "union_ns": 10414422
+              },
+              "router": {
+                "range_count": 40,
+                "union_ns": 23072252
+              },
+              "moe": {
+                "range_count": 40,
+                "union_ns": 49463749
+              },
+              "ple": {
+                "range_count": 1,
+                "union_ns": 700593
+              },
+              "attention_qsa": {
+                "range_count": 10,
+                "union_ns": 50746028
+              }
+            },
+            "gpu_kernels": {
+              "total": {
+                "count": 1954,
+                "sum_ns": 668249481
+              }
+            },
+            "gpu_phase_kernels": {
+              "model": {
+                "count": 10,
+                "sum_ns": 2719683
+              },
+              "hc": {
+                "count": 401,
+                "sum_ns": 61066578
+              },
+              "attention_gdn": {
+                "count": 300,
+                "sum_ns": 124203050
+              },
+              "reduce": {
+                "count": 80,
+                "sum_ns": 22840033
+              },
+              "router": {
+                "count": 80,
+                "sum_ns": 2401153
+              },
+              "moe": {
+                "count": 280,
+                "sum_ns": 87200172
+              },
+              "shared_expert": {
+                "count": 320,
+                "sum_ns": 7929383
+              },
+              "layer": {
+                "count": 40,
+                "sum_ns": 1865131
+              },
+              "ple": {
+                "count": 8,
+                "sum_ns": 2288742
+              },
+              "attention_qsa": {
+                "count": 430,
+                "sum_ns": 354819887
+              },
+              "head": {
+                "count": 2,
+                "sum_ns": 877174
+              },
+              "step": {
+                "count": 3,
+                "sum_ns": 38495
+              }
+            },
+            "kernel_symbols": {
+              "gdn_forward_kernel": {
+                "count": 30,
+                "sum_ns": 81183023
+              },
+              "Marlin": {
+                "count": 80,
+                "sum_ns": 79073196
+              },
+              "_qsa_mqa_paged_prefill_kernel": {
+                "count": 10,
+                "sum_ns": 9968241
+              },
+              "_qsa_sparse_paged_gqa_splitk_kernel": {
+                "count": 10,
+                "sum_ns": 329822626
+              }
+            }
+          }
+        ],
+        "model_spans": [
+          {
+            "tokens": 2048,
+            "start_ns": 1105929103,
+            "end_ns": 1420609715
+          },
+          {
+            "tokens": 64,
+            "start_ns": 1661611013,
+            "end_ns": 1844295939
+          },
+          {
+            "tokens": 1984,
+            "start_ns": 1847478120,
+            "end_ns": 2518759653
+          }
+        ],
+        "qsa_nvtx": {
+          "inclusive_host_ranges": {
+            "count": 30,
+            "sum_ns": 130864424
+          }
+        },
+        "qsa_cuda_cpu_api": {
+          "cudaEventQuery_v3020": {
+            "count": 96,
+            "sum_ns": 192359
+          },
+          "cudaLaunchKernel_v7000": {
+            "count": 1150,
+            "sum_ns": 56106127
+          },
+          "cuLaunchKernelEx": {
+            "count": 130,
+            "sum_ns": 8878391
+          },
+          "cudaMemcpyAsync_v3020": {
+            "count": 110,
+            "sum_ns": 2654699
+          }
+        },
+        "qsa_gpu_memcpy_by_cupti_kind": {
+          "8": {
+            "count": 110,
+            "sum_ns": 784278,
+            "bytes": 191365120
+          }
+        },
+        "qsa_d2h_by_transfer_size": {},
+        "qsa_paged_gqa_kernel": {
+          "_qsa_sparse_paged_gqa_splitk_kernel": {
+            "count": 30,
+            "sum_ns": 558406873
+          }
+        },
+        "gdn_recurrent_kernel": {
+          "gdn_forward_kernel": {
+            "count": 90,
+            "sum_ns": 173337472
+          }
+        },
+        "moe_kernels_by_scope": {
+          "q4:moe": {
+            "count": 840,
+            "sum_ns": 193906339
+          }
+        },
+        "moe_marlin_kernels": {
+          "Marlin": {
+            "count": 240,
+            "sum_ns": 176697921
+          }
+        },
+        "collective_kernels": {
+          "ncclDevKernel_AllReduce_Sum_f16_RING_LL": {
+            "count": 240,
+            "sum_ns": 49803886
+          },
+          "ncclDevKernel_AllReduce_Sum_u8_RING_LL": {
+            "count": 3,
+            "sum_ns": 293981
+          }
+        },
+        "phase_cpu": {
+          "hc": {
+            "range_count": 243,
+            "union_ns": 247963828
+          },
+          "attention_gdn": {
+            "range_count": 90,
+            "union_ns": 106575509
+          },
+          "reduce": {
+            "range_count": 240,
+            "union_ns": 31846675
+          },
+          "router": {
+            "range_count": 120,
+            "union_ns": 35441451
+          },
+          "moe": {
+            "range_count": 120,
+            "union_ns": 182603344
+          },
+          "ple": {
+            "range_count": 3,
+            "union_ns": 2244671
+          },
+          "attention_qsa": {
+            "range_count": 30,
+            "union_ns": 130864424
+          }
+        },
+        "ple_host_ranges": [
+          {
+            "start_ns": 1112542200,
+            "end_ns": 1113335392
+          },
+          {
+            "start_ns": 1666704739,
+            "end_ns": 1667455625
+          },
+          {
+            "start_ns": 1852631030,
+            "end_ns": 1853331623
+          }
+        ],
+        "qsa_cuda_cpu_api_union_ns": 67831576,
+        "positive_step_cpu_union_ns": 1412554928,
+        "prefill_model_cpu_union_ns": 1168647071
+      }
+    }
+  ],
+  "diagnostics": {
+    "observed_activity_tables": [
+      "CUPTI_ACTIVITY_KIND_KERNEL",
+      "CUPTI_ACTIVITY_KIND_MEMCPY",
+      "CUPTI_ACTIVITY_KIND_MEMSET"
+    ],
+    "skipped_activity_rows": {},
+    "graph_records_excluded": false
+  }
+}

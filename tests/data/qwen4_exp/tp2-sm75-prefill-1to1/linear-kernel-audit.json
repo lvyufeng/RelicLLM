@@ -1,0 +1,370 @@
+{
+  "schema": "qwen4-tp2-prefill-linear-kernel-audit-v1",
+  "method": "Case-insensitive substring classification of launch short names; GPU-to-CUDA linkage keyed by serialized process and correlation ID, with the narrowest enclosing q4 NVTX scope on the exact CPU launch thread. These are launch counts and summed GPU durations per card, not all dense operations or a wall-time decomposition.",
+  "sqlite_query": "WITH gpu AS (\n SELECT k.deviceId AS device_id, k.end-k.start AS duration, s.value AS symbol,\n        a.globalTid AS tid, a.start AS api_start, a.end AS api_end\n FROM CUPTI_ACTIVITY_KIND_KERNEL k JOIN StringIds s ON k.shortName=s.id\n JOIN CUPTI_ACTIVITY_KIND_RUNTIME a ON (k.globalPid>>24)=(a.globalTid>>24) AND k.correlationId=a.correlationId\n WHERE lower(s.value) LIKE '%gemm%' OR lower(s.value) LIKE '%gemv%' OR lower(s.value) LIKE '%marlin%'\n), nscope AS (\n SELECT n.globalTid AS tid, n.start AS begin, n.end AS finish, coalesce(n.text,s.value) AS label\n FROM NVTX_EVENTS n LEFT JOIN StringIds s ON n.textId=s.id\n WHERE eventType IN (59,60) AND n.end>n.start AND (n.endGlobalTid IS NULL OR n.endGlobalTid=0 OR n.endGlobalTid=n.globalTid)\n   AND coalesce(n.text,s.value) LIKE 'q4:%'\n), attributed AS (\n SELECT device_id,duration,symbol,(SELECT label FROM nscope n WHERE n.tid=gpu.tid AND n.begin<=gpu.api_start\n  AND n.finish>=gpu.api_end ORDER BY n.finish-n.begin,n.begin DESC,n.label LIMIT 1) AS scope FROM gpu\n) SELECT device_id,\n CASE WHEN lower(symbol) LIKE '%marlin%' THEN 'marlin' ELSE 'gemm_gemv_symbol' END AS kernel_family,\n CASE WHEN scope='q4:moe' OR scope LIKE 'q4:moe:%' THEN 'routed_moe' ELSE 'outside_routed_moe' END AS placement,\n count(*) AS kernel_count, sum(duration) AS sum_ns\n FROM attributed GROUP BY 1,2,3 ORDER BY 1,2,3;",
+  "traces": {
+    "ours-full-4096": {
+      "run_id": "ours-4096.kwDSMOoL",
+      "by_device": [
+        {
+          "device_id": 0,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 462,
+          "sum_ns": 164509223
+        },
+        {
+          "device_id": 0,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 80,
+          "sum_ns": 148596735
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 462,
+          "sum_ns": 162099983
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 80,
+          "sum_ns": 146408410
+        }
+      ]
+    },
+    "ours-matched-2048": {
+      "run_id": "ours-2048.Yn0jps8J",
+      "by_device": [
+        {
+          "device_id": 0,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1386,
+          "sum_ns": 179385386
+        },
+        {
+          "device_id": 0,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 176681009
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1386,
+          "sum_ns": 177324844
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 175193956
+        }
+      ]
+    },
+    "ref-ar": {
+      "run_id": "reference-2048.86oLHVtg",
+      "by_device": [
+        {
+          "device_id": 0,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1055,
+          "sum_ns": 192413909
+        },
+        {
+          "device_id": 0,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 177199673
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1055,
+          "sum_ns": 192815697
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 177392906
+        }
+      ]
+    },
+    "reference-2048": {
+      "run_id": "reference-2048.3kVfCgGJ",
+      "by_device": [
+        {
+          "device_id": 0,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1101,
+          "sum_ns": 194008203
+        },
+        {
+          "device_id": 0,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 174937130
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1101,
+          "sum_ns": 197389992
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 177827503
+        }
+      ]
+    },
+    "ours-integrated-ar": {
+      "run_id": "ours-2048.1IxoIcTd",
+      "by_device": [
+        {
+          "device_id": 0,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1178,
+          "sum_ns": 193735338
+        },
+        {
+          "device_id": 0,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 177383058
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1178,
+          "sum_ns": 191990476
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 176289258
+        }
+      ]
+    },
+    "ours-resident-ar": {
+      "run_id": "ours-2048.q7NV8nQO",
+      "by_device": [
+        {
+          "device_id": 0,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1178,
+          "sum_ns": 192985386
+        },
+        {
+          "device_id": 0,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 177435527
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1178,
+          "sum_ns": 192296824
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 176436165
+        }
+      ]
+    },
+    "ours-ple-ar": {
+      "run_id": "ours-2048.HlZ8dKqD",
+      "by_device": [
+        {
+          "device_id": 0,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1175,
+          "sum_ns": 190271383
+        },
+        {
+          "device_id": 0,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 174365475
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1175,
+          "sum_ns": 194795167
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 178645652
+        }
+      ]
+    },
+    "ours-norm-conv-ar": {
+      "run_id": "ours-2048.XwOLrNzJ",
+      "by_device": [
+        {
+          "device_id": 0,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1175,
+          "sum_ns": 193284885
+        },
+        {
+          "device_id": 0,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 177532597
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1175,
+          "sum_ns": 196278670
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 179638043
+        }
+      ]
+    },
+    "ours-resident-both-ar": {
+      "run_id": "ours-2048.dgprkzYM",
+      "by_device": [
+        {
+          "device_id": 0,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1175,
+          "sum_ns": 193986958
+        },
+        {
+          "device_id": 0,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 177229923
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1175,
+          "sum_ns": 192706088
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 176697921
+        }
+      ]
+    },
+    "ours-resident-nanoff-ar": {
+      "run_id": "ours-2048.fEvqNwr3",
+      "by_device": [
+        {
+          "device_id": 0,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1175,
+          "sum_ns": 193647818
+        },
+        {
+          "device_id": 0,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 177636306
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1175,
+          "sum_ns": 191627291
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 176096937
+        }
+      ]
+    },
+    "ours-target3500-dense-ar": {
+      "run_id": "ours-2048.ZX4Zkekh",
+      "by_device": [
+        {
+          "device_id": 0,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1815,
+          "sum_ns": 225422371
+        },
+        {
+          "device_id": 0,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 180571702
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "gemm_gemv_symbol",
+          "placement": "outside_routed_moe",
+          "kernel_count": 1815,
+          "sum_ns": 224639173
+        },
+        {
+          "device_id": 1,
+          "kernel_family": "marlin",
+          "placement": "routed_moe",
+          "kernel_count": 240,
+          "sum_ns": 179623264
+        }
+      ]
+    }
+  }
+}

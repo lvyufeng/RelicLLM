@@ -1,0 +1,267 @@
+# TYPE relicllm_generation_tokens_total counter
+relicllm_generation_tokens_total 7
+# TYPE relicllm_prompt_tokens_total counter
+relicllm_prompt_tokens_total 28672
+# TYPE relicllm_qwen4_decode_steps_width_1_total counter
+relicllm_qwen4_decode_steps_width_1_total 0
+# TYPE relicllm_qwen4_exp_expert_cache_hits_total counter
+relicllm_qwen4_exp_expert_cache_hits_total 0
+# TYPE relicllm_qwen4_exp_expert_stage_bytes_total counter
+relicllm_qwen4_exp_expert_stage_bytes_total 0
+# TYPE relicllm_qwen4_exp_expert_stage_calls_total counter
+relicllm_qwen4_exp_expert_stage_calls_total 0
+# TYPE relicllm_qwen4_expert_stage_bytes_total counter
+relicllm_qwen4_expert_stage_bytes_total 0
+# TYPE relicllm_qwen4_expert_stage_calls_total counter
+relicllm_qwen4_expert_stage_calls_total 0
+# TYPE relicllm_qwen4_prefill_tokens_total counter
+relicllm_qwen4_prefill_tokens_total 28672
+# TYPE relicllm_qwen4_rank_0_d2h_index_bytes_total counter
+relicllm_qwen4_rank_0_d2h_index_bytes_total 0
+# TYPE relicllm_qwen4_rank_0_d2h_kv_bytes_total counter
+relicllm_qwen4_rank_0_d2h_kv_bytes_total 0
+# TYPE relicllm_qwen4_rank_0_expert_calls_total counter
+relicllm_qwen4_rank_0_expert_calls_total 840
+# TYPE relicllm_qwen4_rank_0_expert_grouped_calls_total counter
+relicllm_qwen4_rank_0_expert_grouped_calls_total 840
+# TYPE relicllm_qwen4_rank_0_expert_stage_bytes_total counter
+relicllm_qwen4_rank_0_expert_stage_bytes_total 0
+# TYPE relicllm_qwen4_rank_0_expert_stage_calls_total counter
+relicllm_qwen4_rank_0_expert_stage_calls_total 0
+# TYPE relicllm_qwen4_rank_0_h2d_index_bytes_total counter
+relicllm_qwen4_rank_0_h2d_index_bytes_total 0
+# TYPE relicllm_qwen4_rank_0_h2d_kv_bytes_total counter
+relicllm_qwen4_rank_0_h2d_kv_bytes_total 0
+# TYPE relicllm_qwen4_rank_0_prefill_prefix_calls_total counter
+relicllm_qwen4_rank_0_prefill_prefix_calls_total 0
+# TYPE relicllm_qwen4_rank_0_prefill_prefix_h2d_bytes_total counter
+relicllm_qwen4_rank_0_prefill_prefix_h2d_bytes_total 0
+# TYPE relicllm_qwen4_rank_0_prefill_prefix_ooms_total counter
+relicllm_qwen4_rank_0_prefill_prefix_ooms_total 0
+# TYPE relicllm_qwen4_rank_0_scored_group_pairs_total counter
+relicllm_qwen4_rank_0_scored_group_pairs_total 0
+# TYPE relicllm_qwen4_rank_0_stage_calls_total counter
+relicllm_qwen4_rank_0_stage_calls_total 0
+# TYPE relicllm_qwen4_rank_0_staged_unique_rows_total counter
+relicllm_qwen4_rank_0_staged_unique_rows_total 0
+# TYPE relicllm_qwen4_rank_1_d2h_index_bytes_total counter
+relicllm_qwen4_rank_1_d2h_index_bytes_total 0
+# TYPE relicllm_qwen4_rank_1_d2h_kv_bytes_total counter
+relicllm_qwen4_rank_1_d2h_kv_bytes_total 0
+# TYPE relicllm_qwen4_rank_1_expert_calls_total counter
+relicllm_qwen4_rank_1_expert_calls_total 840
+# TYPE relicllm_qwen4_rank_1_expert_grouped_calls_total counter
+relicllm_qwen4_rank_1_expert_grouped_calls_total 840
+# TYPE relicllm_qwen4_rank_1_expert_stage_bytes_total counter
+relicllm_qwen4_rank_1_expert_stage_bytes_total 0
+# TYPE relicllm_qwen4_rank_1_expert_stage_calls_total counter
+relicllm_qwen4_rank_1_expert_stage_calls_total 0
+# TYPE relicllm_qwen4_rank_1_h2d_index_bytes_total counter
+relicllm_qwen4_rank_1_h2d_index_bytes_total 0
+# TYPE relicllm_qwen4_rank_1_h2d_kv_bytes_total counter
+relicllm_qwen4_rank_1_h2d_kv_bytes_total 0
+# TYPE relicllm_qwen4_rank_1_prefill_prefix_calls_total counter
+relicllm_qwen4_rank_1_prefill_prefix_calls_total 0
+# TYPE relicllm_qwen4_rank_1_prefill_prefix_h2d_bytes_total counter
+relicllm_qwen4_rank_1_prefill_prefix_h2d_bytes_total 0
+# TYPE relicllm_qwen4_rank_1_prefill_prefix_ooms_total counter
+relicllm_qwen4_rank_1_prefill_prefix_ooms_total 0
+# TYPE relicllm_qwen4_rank_1_scored_group_pairs_total counter
+relicllm_qwen4_rank_1_scored_group_pairs_total 0
+# TYPE relicllm_qwen4_rank_1_stage_calls_total counter
+relicllm_qwen4_rank_1_stage_calls_total 0
+# TYPE relicllm_qwen4_rank_1_staged_unique_rows_total counter
+relicllm_qwen4_rank_1_staged_unique_rows_total 0
+# TYPE relicllm_requests_total counter
+relicllm_requests_total 7
+# TYPE relicllm_qwen4_device_peak_bytes gauge
+relicllm_qwen4_device_peak_bytes 13399792640
+# TYPE relicllm_qwen4_device_peak_reserved_bytes gauge
+relicllm_qwen4_device_peak_reserved_bytes 13719568384
+# TYPE relicllm_qwen4_exp_context_positions gauge
+relicllm_qwen4_exp_context_positions 1048576
+# TYPE relicllm_qwen4_exp_device_bytes gauge
+relicllm_qwen4_exp_device_bytes 13094747648
+# TYPE relicllm_qwen4_exp_expert_cache_capacity gauge
+relicllm_qwen4_exp_expert_cache_capacity 0
+# TYPE relicllm_qwen4_exp_world gauge
+relicllm_qwen4_exp_world 2
+# TYPE relicllm_qwen4_last_decode_min_position_width_4 gauge
+relicllm_qwen4_last_decode_min_position_width_4 0
+# TYPE relicllm_qwen4_live_lanes gauge
+relicllm_qwen4_live_lanes 0
+# TYPE relicllm_qwen4_peak_computed_positions gauge
+relicllm_qwen4_peak_computed_positions 4096
+# TYPE relicllm_qwen4_peak_decode_min_position_width_4 gauge
+relicllm_qwen4_peak_decode_min_position_width_4 0
+# TYPE relicllm_qwen4_peak_reserved_positions gauge
+relicllm_qwen4_peak_reserved_positions 4097
+# TYPE relicllm_qwen4_rank_0_device_peak_allocated_bytes gauge
+relicllm_qwen4_rank_0_device_peak_allocated_bytes 13399792640
+# TYPE relicllm_qwen4_rank_0_device_peak_reserved_bytes gauge
+relicllm_qwen4_rank_0_device_peak_reserved_bytes 13719568384
+# TYPE relicllm_qwen4_rank_0_expert_resident_bytes gauge
+relicllm_qwen4_rank_0_expert_resident_bytes 9059778560
+# TYPE relicllm_qwen4_rank_0_host_kv_bytes gauge
+relicllm_qwen4_rank_0_host_kv_bytes 0
+# TYPE relicllm_qwen4_rank_0_host_kv_mapped_bytes gauge
+relicllm_qwen4_rank_0_host_kv_mapped_bytes 0
+# TYPE relicllm_qwen4_rank_0_index_bytes gauge
+relicllm_qwen4_rank_0_index_bytes 0
+# TYPE relicllm_qwen4_rank_0_peak_host_kv_bytes gauge
+relicllm_qwen4_rank_0_peak_host_kv_bytes 0
+# TYPE relicllm_qwen4_rank_0_peak_host_kv_mapped_bytes gauge
+relicllm_qwen4_rank_0_peak_host_kv_mapped_bytes 0
+# TYPE relicllm_qwen4_rank_0_peak_index_bytes gauge
+relicllm_qwen4_rank_0_peak_index_bytes 2621440
+# TYPE relicllm_qwen4_rank_0_pinned_peak_allocated_bytes gauge
+relicllm_qwen4_rank_0_pinned_peak_allocated_bytes 4194305
+# TYPE relicllm_qwen4_rank_0_pinned_peak_reserved_bytes gauge
+relicllm_qwen4_rank_0_pinned_peak_reserved_bytes 4194305
+# TYPE relicllm_qwen4_rank_0_vmhwm_bytes gauge
+relicllm_qwen4_rank_0_vmhwm_bytes 22308130816
+# TYPE relicllm_qwen4_rank_0_vmpeak_bytes gauge
+relicllm_qwen4_rank_0_vmpeak_bytes 104117678080
+# TYPE relicllm_qwen4_rank_0_vmpin_bytes gauge
+relicllm_qwen4_rank_0_vmpin_bytes 0
+# TYPE relicllm_qwen4_rank_0_vmrss_bytes gauge
+relicllm_qwen4_rank_0_vmrss_bytes 17832550400
+# TYPE relicllm_qwen4_rank_0_vmsize_bytes gauge
+relicllm_qwen4_rank_0_vmsize_bytes 104050569216
+# TYPE relicllm_qwen4_rank_1_device_peak_allocated_bytes gauge
+relicllm_qwen4_rank_1_device_peak_allocated_bytes 13391272960
+# TYPE relicllm_qwen4_rank_1_device_peak_reserved_bytes gauge
+relicllm_qwen4_rank_1_device_peak_reserved_bytes 13719568384
+# TYPE relicllm_qwen4_rank_1_expert_resident_bytes gauge
+relicllm_qwen4_rank_1_expert_resident_bytes 9059778560
+# TYPE relicllm_qwen4_rank_1_host_kv_bytes gauge
+relicllm_qwen4_rank_1_host_kv_bytes 0
+# TYPE relicllm_qwen4_rank_1_host_kv_mapped_bytes gauge
+relicllm_qwen4_rank_1_host_kv_mapped_bytes 0
+# TYPE relicllm_qwen4_rank_1_index_bytes gauge
+relicllm_qwen4_rank_1_index_bytes 0
+# TYPE relicllm_qwen4_rank_1_peak_host_kv_bytes gauge
+relicllm_qwen4_rank_1_peak_host_kv_bytes 0
+# TYPE relicllm_qwen4_rank_1_peak_host_kv_mapped_bytes gauge
+relicllm_qwen4_rank_1_peak_host_kv_mapped_bytes 0
+# TYPE relicllm_qwen4_rank_1_peak_index_bytes gauge
+relicllm_qwen4_rank_1_peak_index_bytes 2621440
+# TYPE relicllm_qwen4_rank_1_pinned_peak_allocated_bytes gauge
+relicllm_qwen4_rank_1_pinned_peak_allocated_bytes 4194305
+# TYPE relicllm_qwen4_rank_1_pinned_peak_reserved_bytes gauge
+relicllm_qwen4_rank_1_pinned_peak_reserved_bytes 4194305
+# TYPE relicllm_qwen4_rank_1_vmhwm_bytes gauge
+relicllm_qwen4_rank_1_vmhwm_bytes 22293659648
+# TYPE relicllm_qwen4_rank_1_vmpeak_bytes gauge
+relicllm_qwen4_rank_1_vmpeak_bytes 102441910272
+# TYPE relicllm_qwen4_rank_1_vmpin_bytes gauge
+relicllm_qwen4_rank_1_vmpin_bytes 0
+# TYPE relicllm_qwen4_rank_1_vmrss_bytes gauge
+relicllm_qwen4_rank_1_vmrss_bytes 17477726208
+# TYPE relicllm_qwen4_rank_1_vmsize_bytes gauge
+relicllm_qwen4_rank_1_vmsize_bytes 102415618048
+# TYPE relicllm_qwen4_reserved_positions gauge
+relicllm_qwen4_reserved_positions 0
+# TYPE relicllm_requests_active gauge
+relicllm_requests_active 0
+# HELP relicllm_inter_token_latency_seconds Intervals between successive tokens of one choice.
+# TYPE relicllm_inter_token_latency_seconds histogram
+relicllm_inter_token_latency_seconds_bucket{le="0.01"} 0
+relicllm_inter_token_latency_seconds_bucket{le="0.025"} 0
+relicllm_inter_token_latency_seconds_bucket{le="0.05"} 0
+relicllm_inter_token_latency_seconds_bucket{le="0.075"} 0
+relicllm_inter_token_latency_seconds_bucket{le="0.1"} 0
+relicllm_inter_token_latency_seconds_bucket{le="0.15"} 0
+relicllm_inter_token_latency_seconds_bucket{le="0.2"} 0
+relicllm_inter_token_latency_seconds_bucket{le="0.3"} 0
+relicllm_inter_token_latency_seconds_bucket{le="0.4"} 0
+relicllm_inter_token_latency_seconds_bucket{le="0.5"} 0
+relicllm_inter_token_latency_seconds_bucket{le="0.75"} 0
+relicllm_inter_token_latency_seconds_bucket{le="1.0"} 0
+relicllm_inter_token_latency_seconds_bucket{le="2.5"} 0
+relicllm_inter_token_latency_seconds_bucket{le="5.0"} 0
+relicllm_inter_token_latency_seconds_bucket{le="7.5"} 0
+relicllm_inter_token_latency_seconds_bucket{le="10.0"} 0
+relicllm_inter_token_latency_seconds_bucket{le="20.0"} 0
+relicllm_inter_token_latency_seconds_bucket{le="40.0"} 0
+relicllm_inter_token_latency_seconds_bucket{le="80.0"} 0
+relicllm_inter_token_latency_seconds_bucket{le="+Inf"} 0
+relicllm_inter_token_latency_seconds_sum 0
+relicllm_inter_token_latency_seconds_count 0
+# HELP relicllm_request_duration_seconds End-to-end latency of one request, arrival to last token.
+# TYPE relicllm_request_duration_seconds histogram
+relicllm_request_duration_seconds_bucket{le="0.3"} 0
+relicllm_request_duration_seconds_bucket{le="0.5"} 0
+relicllm_request_duration_seconds_bucket{le="0.8"} 0
+relicllm_request_duration_seconds_bucket{le="1.0"} 0
+relicllm_request_duration_seconds_bucket{le="1.5"} 0
+relicllm_request_duration_seconds_bucket{le="2.0"} 6
+relicllm_request_duration_seconds_bucket{le="2.5"} 6
+relicllm_request_duration_seconds_bucket{le="5.0"} 6
+relicllm_request_duration_seconds_bucket{le="10.0"} 7
+relicllm_request_duration_seconds_bucket{le="15.0"} 7
+relicllm_request_duration_seconds_bucket{le="20.0"} 7
+relicllm_request_duration_seconds_bucket{le="30.0"} 7
+relicllm_request_duration_seconds_bucket{le="40.0"} 7
+relicllm_request_duration_seconds_bucket{le="50.0"} 7
+relicllm_request_duration_seconds_bucket{le="60.0"} 7
+relicllm_request_duration_seconds_bucket{le="120.0"} 7
+relicllm_request_duration_seconds_bucket{le="240.0"} 7
+relicllm_request_duration_seconds_bucket{le="480.0"} 7
+relicllm_request_duration_seconds_bucket{le="960.0"} 7
+relicllm_request_duration_seconds_bucket{le="1920.0"} 7
+relicllm_request_duration_seconds_bucket{le="7680.0"} 7
+relicllm_request_duration_seconds_bucket{le="+Inf"} 7
+relicllm_request_duration_seconds_sum 16.8647425
+relicllm_request_duration_seconds_count 7
+# HELP relicllm_request_time_per_output_token_seconds Per-request mean of the inter-token intervals.
+# TYPE relicllm_request_time_per_output_token_seconds histogram
+relicllm_request_time_per_output_token_seconds_bucket{le="0.01"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="0.025"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="0.05"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="0.075"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="0.1"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="0.15"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="0.2"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="0.3"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="0.4"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="0.5"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="0.75"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="1.0"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="2.5"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="5.0"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="7.5"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="10.0"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="20.0"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="40.0"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="80.0"} 0
+relicllm_request_time_per_output_token_seconds_bucket{le="+Inf"} 0
+relicllm_request_time_per_output_token_seconds_sum 0
+relicllm_request_time_per_output_token_seconds_count 0
+# HELP relicllm_ttft_seconds Time from request arrival to the first generated token.
+# TYPE relicllm_ttft_seconds histogram
+relicllm_ttft_seconds_bucket{le="0.001"} 0
+relicllm_ttft_seconds_bucket{le="0.005"} 0
+relicllm_ttft_seconds_bucket{le="0.01"} 0
+relicllm_ttft_seconds_bucket{le="0.02"} 0
+relicllm_ttft_seconds_bucket{le="0.04"} 0
+relicllm_ttft_seconds_bucket{le="0.06"} 0
+relicllm_ttft_seconds_bucket{le="0.08"} 0
+relicllm_ttft_seconds_bucket{le="0.1"} 0
+relicllm_ttft_seconds_bucket{le="0.25"} 0
+relicllm_ttft_seconds_bucket{le="0.5"} 0
+relicllm_ttft_seconds_bucket{le="0.75"} 0
+relicllm_ttft_seconds_bucket{le="1.0"} 0
+relicllm_ttft_seconds_bucket{le="2.5"} 0
+relicllm_ttft_seconds_bucket{le="5.0"} 0
+relicllm_ttft_seconds_bucket{le="7.5"} 0
+relicllm_ttft_seconds_bucket{le="10.0"} 0
+relicllm_ttft_seconds_bucket{le="20.0"} 0
+relicllm_ttft_seconds_bucket{le="40.0"} 0
+relicllm_ttft_seconds_bucket{le="80.0"} 0
+relicllm_ttft_seconds_bucket{le="160.0"} 0
+relicllm_ttft_seconds_bucket{le="640.0"} 0
+relicllm_ttft_seconds_bucket{le="2560.0"} 0
+relicllm_ttft_seconds_bucket{le="+Inf"} 0
+relicllm_ttft_seconds_sum 0
+relicllm_ttft_seconds_count 0
