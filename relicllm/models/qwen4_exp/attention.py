@@ -1625,6 +1625,18 @@ class QSAAttention:
         #: reader. A JSON object keyed by row count, e.g. ``{"2048": [2, 1], "64": [2, 1],
         #: "1984": [2, 1]}``, giving ``(warps, stages)`` per span. Unset keeps the default path,
         #: and a span the table does not name falls back to the reader's own configuration.
+        self._fp8_nan_preserve = os.environ.get("POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE", "1") != "0"
+        self._qsa_reader_plan = None
+        plan = os.environ.get("POCKETLLM_QWEN4_QSA_READER_PLAN")
+        if plan:
+            import json
+
+            parsed = json.loads(plan)
+            if not isinstance(parsed, dict) or not all(
+                    isinstance(v, (list, tuple)) and len(v) == 2 and all(isinstance(x, int) for x in v)
+                    for v in parsed.values()):
+                raise ValueError("POCKETLLM_QWEN4_QSA_READER_PLAN must map a row count to [warps, stages]")
+            self._qsa_reader_plan = {str(k): tuple(v) for k, v in parsed.items()}
 
     def _forward_paged_prefill(
         self, query: torch.Tensor, gate: torch.Tensor, cache: TieredQSACache, index_q: torch.Tensor, past_len: int,
@@ -1663,11 +1675,30 @@ class QSAAttention:
         key, value = prefix.unbind(dim=1)
         block_table = torch.zeros((1, 1), device=query.device, dtype=torch.int32)
         kwargs = {"k_scale": 1.0, "v_scale": 1.0} if prefix.dtype is torch.uint8 else {}
-        if cache.gpu_only:
-            # No host copy scans a fully device-resident cache for NaNs. Preserve
-            # selected E4M3 NaNs in the kernel rather than silently decoding ±480.
+        if cache.gpu_only and self._fp8_nan_preserve:
+            # No host copy scans a fully device-resident cache for NaNs, so preserving the
+            # selected E4M3 NaNs in the kernel is the default. The pinned reader byte-decodes
+            # both NaN codes to +-480 instead; that is opt-out, not the default.
             kwargs["preserve_fp8_nan"] = True
-        out = qsa_sparse_paged_attention(
+        reader = qsa_sparse_paged_attention
+        plan = self._qsa_reader_plan
+        if plan is not None and use_native_indexer and cache.gpu_only and prefix.dtype is torch.uint8:
+            # Opt-in reader selection for the measured 4K prefill spans. The wide spans take
+            # the dense reader and the 64-row span keeps the sparse reader with an explicit
+            # tile configuration; both keep the indexer's own selected list.
+            #
+            # A span the plan does not name keeps the pinned reader. The dense reader is built
+            # for the row counts it was measured on, and a prompt one token short of 4096 gives
+            # a last span of 1983 or 1981 instead of 1984. Falling back is correct for every
+            # length; refusing would make an ordinary long prompt kill the server.
+            warps, stages = plan.get(str(rows), (0, 2))
+            if rows > 64 and str(rows) in plan:
+                from relic_core.kernels.qsa_dense_reader_sm75 import dense as reader
+            elif rows <= 64:
+                from relic_core.kernels.qsa_flat_reader_sm75 import qsa_sparse_paged_attention as reader
+            if reader is not qsa_sparse_paged_attention:
+                kwargs.update(identity_owned=True, trial_warps=warps, trial_stages=stages)
+        out = reader(
             query, key.unsqueeze(0), value.unsqueeze(0), selected, block_table, valid_counts=counts,
             output_gate=gate if use_native_indexer else None, **kwargs,
         )

@@ -237,7 +237,7 @@ class Qwen4IterationDriver:
     """Serialize TP ticks, not requests; only this thread may dispatch to the group."""
 
     def __init__(self, rank, *, lanes: int, context: int, chunk: int, eos: set[int], is_cancelled,
-                 shutdown=None):
+                 shutdown=None, prefill_span_fixture: str | None = None):
         self.rank = rank
         self.lanes = lanes
         self.eos = frozenset(eos)
@@ -248,6 +248,7 @@ class Qwen4IterationDriver:
             max_context_positions=context,
             total_kv_positions=lanes * context,
             prefill_chunk_tokens=chunk,
+            prefill_span_fixture=prefill_span_fixture,
         )
         self._condition = threading.Condition()
         self._pending: deque[IterationRequest] = deque()

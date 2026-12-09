@@ -184,6 +184,8 @@ _ITERATION_FLAGS = (
     "POCKETLLM_QWEN4_ROUTE_PREFILL", "POCKETLLM_QWEN4_GDN_PREP_PREFILL", "POCKETLLM_QWEN4_QSA_PACKED_PROJ",
     "POCKETLLM_QWEN4_PLE_COMPUTE_PREFILL", "POCKETLLM_QWEN4_GDN_CONV_PREFILL", "POCKETLLM_QWEN4_QSA_ROPE_PREFILL",
     "POCKETLLM_QWEN4_QSA_REFERENCE_DISPATCH", "POCKETLLM_QWEN4_PLE_UVA_PREFILL",
+    "POCKETLLM_QWEN4_QSA_READER_PLAN", "POCKETLLM_QWEN4_PREFILL_SPAN_FIXTURE",
+    "POCKETLLM_QWEN4_KV_FP8_NAN_PRESERVE",
 )
 
 
@@ -763,6 +765,7 @@ class Qwen4ExpBackend(ShardedWorkerMixin, RuntimeAdapter):
                 self._iteration_rank, lanes=self._iteration_lanes, context=self._max_seq_len,
                 chunk=self._options.prefill_chunk, eos=self._eos_tokens(), is_cancelled=self._is_cancelled,
                 shutdown=self._shutdown_iteration_workers if self._world > 1 else None,
+                prefill_span_fixture=os.environ.get("POCKETLLM_QWEN4_PREFILL_SPAN_FIXTURE"),
             )
 
     def _shutdown_iteration_workers(self) -> None:

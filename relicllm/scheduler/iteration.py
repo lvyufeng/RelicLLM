@@ -81,6 +81,30 @@ def _require_int(name: str, value: int, minimum: int) -> None:
         raise ValueError(f"{name} must be an integer >= {minimum}")
 
 
+def _parse_span_fixture(text: str | None) -> dict[tuple[int, int], int] | None:
+    """Parse an explicit prefill span table, keyed by (chunk, computed) -> span length.
+
+    The pinned vLLM scheduler splits a 4096-token prompt at a block-aligned boundary
+    rather than at the chunk size, so a paired measurement has to reproduce that split
+    exactly. This table is how a benchmark states the split it measured; ``None`` keeps
+    the plain chunking this planner uses in production.
+    """
+    if not text:
+        return None
+    import json
+
+    table = json.loads(text)
+    if not isinstance(table, dict):
+        raise ValueError("the prefill span fixture must be a JSON object")
+    parsed: dict[tuple[int, int], int] = {}
+    for key, length in table.items():
+        chunk, _, computed = str(key).partition(":")
+        if not chunk.isdigit() or not computed.isdigit() or not isinstance(length, int) or length < 1:
+            raise ValueError(f"span fixture entry {key!r} must be 'chunk:computed' -> positive length")
+        parsed[(int(chunk), int(computed))] = length
+    return parsed
+
+
 class IterationPlanner:
     """Reserve logical context at admission and issue one in-flight tick at a time.
 
@@ -99,12 +123,14 @@ class IterationPlanner:
         total_kv_positions: int = 4_194_304,
         prefill_chunk_tokens: int = 128,
         max_decode_ticks_before_prefill: int = 1,
+        prefill_span_fixture: str | None = None,
     ) -> None:
         _require_int("max_live_requests", max_live_requests, 1)
         _require_int("max_context_positions", max_context_positions, 1)
         _require_int("total_kv_positions", total_kv_positions, 1)
         _require_int("prefill_chunk_tokens", prefill_chunk_tokens, 1)
         _require_int("max_decode_ticks_before_prefill", max_decode_ticks_before_prefill, 1)
+        self._span_fixture = _parse_span_fixture(prefill_span_fixture)
         self._slots: list[_LiveRequest | None] = [None] * max_live_requests
         self._epochs = [0] * max_live_requests
         self._max_context_positions = max_context_positions
@@ -188,6 +214,12 @@ class IterationPlanner:
         elif prefill is not None:
             remaining = prefill.prompt_tokens - prefill.computed
             length = min(self._prefill_chunk_tokens, remaining)
+            if self._span_fixture is not None:
+                # An explicit table states the split a paired measurement used. A span it
+                # does not name falls back to plain chunking rather than being invented.
+                length = self._span_fixture.get(
+                    (self._prefill_chunk_tokens, prefill.computed), length)
+                length = min(length, remaining)
             emit = length == remaining and prefill.max_new_tokens > 0
             tick = TickPlan(self._next_tick_id, "prefill", (prefill.span(length, emit=emit),))
             self._prefill_cursor = (prefill.handle.slot + 1) % len(self._slots)
